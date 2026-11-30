@@ -721,6 +721,20 @@ def _parse_assessment_questions(body):
     return [(int(qid), 1.0) for qid in question_ids]
 
 
+def _validate_assessment_questions_subject(subject_id, q_items):
+    if not q_items:
+        return
+    Question = get_model("Question")
+    qids = [qid for qid, _ in q_items]
+    questions = db.session.scalars(select(Question).where(Question.id.in_(qids))).all()
+    question_map = {q.id: q for q in questions}
+    if len(question_map) != len(qids):
+        raise ValueError("Một hoặc nhiều câu hỏi không tồn tại.")
+    for qid in qids:
+        if question_map[qid].subject_id != subject_id:
+            raise ValueError("Tất cả câu hỏi trong đề thi phải thuộc cùng môn học với đề thi.")
+
+
 @admin_bp.post("/api/admin/assessments")
 @role_required(MANAGER_ROLES)
 def create_assessment():
@@ -734,9 +748,11 @@ def create_assessment():
         assessment_type = str(body.get("type", "quiz")).lower()
         if assessment_type not in ASSESSMENT_TYPES:
             raise ValueError("type chỉ nhận quiz, exam hoặc practice.")
+        subject_id = int(body.get("subject_id"))
         q_items = _parse_assessment_questions(body)
+        _validate_assessment_questions_subject(subject_id, q_items)
         assessment = Assessment(
-            subject_id=int(body.get("subject_id")),
+            subject_id=subject_id,
             title=title,
             description=body.get("description"),
             type=assessment_type,
@@ -800,6 +816,7 @@ def update_assessment(assessment_id):
             assessment.is_active = bool(body["is_active"])
         if "question_ids" in body or "question_items" in body:
             q_items = _parse_assessment_questions(body)
+            _validate_assessment_questions_subject(assessment.subject_id, q_items)
             db.session.execute(
                 delete(AssessmentQuestion).where(AssessmentQuestion.assessment_id == assessment.id)
             )
@@ -812,6 +829,14 @@ def update_assessment(assessment_id):
                 )
                 for index, (qid, pts) in enumerate(q_items, start=1)
             ])
+        elif "subject_id" in body:
+            existing_items = [
+                (aq.question_id, aq.points)
+                for aq in db.session.scalars(
+                    select(AssessmentQuestion).where(AssessmentQuestion.assessment_id == assessment.id)
+                ).all()
+            ]
+            _validate_assessment_questions_subject(assessment.subject_id, existing_items)
         db.session.commit()
     except (ValueError, TypeError, KeyError) as exc:
         db.session.rollback()

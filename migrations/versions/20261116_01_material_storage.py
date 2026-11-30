@@ -27,8 +27,8 @@ def downgrade():
     connection=op.get_bind()
     if connection.scalar(sa.text('SELECT count(*) FROM materials WHERE file_url IS NULL')):
         raise RuntimeError('Export or convert storage-only materials before downgrading.')
-    op.drop_constraint('ck_materials_file_source','materials',type_='check')
-    op.drop_constraint('ck_materials_storage_pair','materials',type_='check')
+    op.drop_constraint(op.f('ck_materials_file_source'),'materials',type_='check')
+    op.drop_constraint(op.f('ck_materials_storage_pair'),'materials',type_='check')
     op.alter_column('materials','file_url',existing_type=sa.Text(),nullable=False)
     op.drop_column('materials','storage_path')
     op.drop_column('materials','storage_bucket')

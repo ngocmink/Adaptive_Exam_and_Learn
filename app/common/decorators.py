@@ -10,12 +10,16 @@ from app.models.user import User
 
 def get_current_user():
     """Load the signed-in user from the database for this request."""
-    user_id = (
+    raw_user_id = (
         current_user.get_id()
         if current_user.is_authenticated
         else session.get("user_id")
     )
-    if user_id is None:
+    if raw_user_id is None or isinstance(raw_user_id, bool):
+        return None
+    try:
+        user_id = int(raw_user_id)
+    except (TypeError, ValueError):
         return None
 
     if getattr(g, "current_user_loaded_id", None) == str(user_id) and getattr(g, "current_user_loaded", False):

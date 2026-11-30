@@ -1,7 +1,7 @@
-from flask import Blueprint, request
+from flask import Blueprint
 from sqlalchemy import select, func
 from app.models import Subject, Material, Assessment, Lesson
-from app.common.pagination import paginate
+from app.common.pagination import paginate, positive_int
 
 subjects_bp = Blueprint('subjects_read', __name__)
 
@@ -20,17 +20,14 @@ def subjects():
 
 @subjects_bp.get('/api/lessons')
 def lessons():
-    subject_id = request.args.get('subject_id')
+    subject_id = positive_int('subject_id')
     stmt = (
         select(Lesson)
         .join(Subject, Subject.id == Lesson.subject_id)
-        .where(Subject.is_active.is_(True), Lesson.status.in_(['published', 'draft']))
+        .where(Subject.is_active.is_(True), Lesson.status == 'published')
     )
-    if subject_id:
-        try:
-            stmt = stmt.where(Lesson.subject_id == int(subject_id))
-        except (ValueError, TypeError):
-            pass
+    if subject_id is not None:
+        stmt = stmt.where(Lesson.subject_id == subject_id)
     stmt = stmt.order_by(Subject.id, Lesson.order_num, Lesson.id)
     return paginate(stmt, lambda l: {
         'id': l.id,

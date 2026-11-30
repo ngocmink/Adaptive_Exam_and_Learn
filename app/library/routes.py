@@ -1,7 +1,7 @@
 from datetime import timedelta, timezone
 
 from flask import Blueprint, g, redirect, render_template, request, url_for
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import selectinload
 
 from app.common.decorators import login_required
@@ -567,39 +567,86 @@ def quiz_results():
         elif attempt.user_id == g.current_user.id:
             return redirect(url_for("library.quiz_page", id=attempt.assessment_id))
 
-    aqs = _assessment_active_questions(assessment)
     answers = db.session.scalars(
-        select(AttemptAnswer).where(AttemptAnswer.attempt_id == attempt.id)
+        select(AttemptAnswer)
+        .where(AttemptAnswer.attempt_id == attempt.id)
+        .order_by(AttemptAnswer.id.asc())
     ).all()
     answer_map = {ans.question_id: ans for ans in answers}
+    aq_by_qid = {aq.question_id: aq for aq in assessment.assessment_questions}
 
     review_list = []
     unanswered_count = 0
-    for aq in aqs:
-        q = aq.question
-        user_ans = answer_map.get(q.id)
-        selected_id = user_ans.selected_option_id if user_ans else None
-        is_ans_correct = bool(user_ans.is_correct) if user_ans else False
-        is_unanswered = selected_id is None
-        if is_unanswered:
-            unanswered_count += 1
-        correct_option = next((opt for opt in q.options if opt.is_correct), None)
-        selected_option = next((opt for opt in q.options if opt.id == selected_id), None)
-
-        review_list.append(
-            {
-                "order_num": aq.order_num,
-                "question": q,
-                "options": list(q.options),
-                "points": aq.points,
-                "selected_option_id": selected_id,
-                "selected_option": selected_option,
-                "correct_option": correct_option,
-                "is_correct": is_ans_correct,
-                "is_unanswered": is_unanswered,
-                "explanation": q.explanation,
-            }
+    if answers:
+        Question = get_model("Question")
+        q_ids = [ans.question_id for ans in answers]
+        questions = db.session.scalars(
+            select(Question).options(selectinload(Question.options)).where(Question.id.in_(q_ids))
+        ).all()
+        question_map = {q.id: q for q in questions}
+        ordered_answers = sorted(
+            answers,
+            key=lambda ans: (
+                aq_by_qid[ans.question_id].order_num if ans.question_id in aq_by_qid else 10**9,
+                ans.id,
+            ),
         )
+        for display_idx, user_ans in enumerate(ordered_answers, start=1):
+            q = question_map.get(user_ans.question_id)
+            if q is None:
+                continue
+            aq = aq_by_qid.get(q.id)
+            selected_id = user_ans.selected_option_id
+            is_ans_correct = bool(user_ans.is_correct)
+            is_unanswered = selected_id is None
+            if is_unanswered:
+                unanswered_count += 1
+            correct_option = next((opt for opt in q.options if opt.is_correct), None)
+            selected_option = next((opt for opt in q.options if opt.id == selected_id), None)
+
+            review_list.append(
+                {
+                    "order_num": aq.order_num if aq is not None else display_idx,
+                    "question": q,
+                    "options": list(q.options),
+                    "points": aq.points if aq is not None else 1.0,
+                    "selected_option_id": selected_id,
+                    "selected_option": selected_option,
+                    "correct_option": correct_option,
+                    "is_correct": is_ans_correct,
+                    "is_unanswered": is_unanswered,
+                    "is_retired": (not q.is_active) or (aq is None),
+                    "explanation": q.explanation,
+                }
+            )
+    elif (attempt.total_questions or 0) > 0:
+        aqs = _assessment_active_questions(assessment)
+        for aq in aqs:
+            q = aq.question
+            user_ans = answer_map.get(q.id)
+            selected_id = user_ans.selected_option_id if user_ans else None
+            is_ans_correct = bool(user_ans.is_correct) if user_ans else False
+            is_unanswered = selected_id is None
+            if is_unanswered:
+                unanswered_count += 1
+            correct_option = next((opt for opt in q.options if opt.is_correct), None)
+            selected_option = next((opt for opt in q.options if opt.id == selected_id), None)
+
+            review_list.append(
+                {
+                    "order_num": aq.order_num,
+                    "question": q,
+                    "options": list(q.options),
+                    "points": aq.points,
+                    "selected_option_id": selected_id,
+                    "selected_option": selected_option,
+                    "correct_option": correct_option,
+                    "is_correct": is_ans_correct,
+                    "is_unanswered": is_unanswered,
+                    "is_retired": False,
+                    "explanation": q.explanation,
+                }
+            )
 
     wrong_count = max(0, len(review_list) - (attempt.correct_answers or 0) - unanswered_count)
     elapsed_seconds = None
@@ -850,6 +897,15 @@ def _assessment_data(assessment, question_count, author_name=None):
     }
 
 
+def _escape_like(value):
+    return value.replace("!", "!!").replace("%", "!%").replace("_", "!_")
+
+
+def _unaccent_contains(column, search):
+    escaped = _escape_like(search)
+    return func.unaccent(column).ilike(func.unaccent(f"%{escaped}%"), escape="!")
+
+
 @library_bp.get("/api/materials")
 def list_materials():
     try:
@@ -864,9 +920,7 @@ def list_materials():
 
         search = request.args.get("search", "").strip()
         if search:
-            stmt = stmt.where(
-                func.unaccent(Material.title).ilike(func.unaccent("%{}%".format(search)))
-            )
+            stmt = stmt.where(_unaccent_contains(Material.title, search))
 
         subject_id = request.args.get("subject_id")
         if subject_id:
@@ -938,12 +992,8 @@ def list_assessments():
         if search:
             stmt = stmt.where(
                 or_(
-                    func.unaccent(Assessment.title).ilike(
-                        func.unaccent("%{}%".format(search))
-                    ),
-                    func.unaccent(func.coalesce(Assessment.description, "")).ilike(
-                        func.unaccent("%{}%".format(search))
-                    ),
+                    _unaccent_contains(Assessment.title, search),
+                    _unaccent_contains(func.coalesce(Assessment.description, ""), search),
                 )
             )
 

@@ -255,6 +255,7 @@ def import_database_excel(file_path):
                     counts["question_lessons"] += 1
 
         # 5. QUESTION_OPTIONS
+        option_rows_by_q = {}
         for row in _get_sheet_rows(wb, "question_options"):
             oid = _as_int(row.get("id"))
             qid = _as_int(row.get("question_id"))
@@ -262,22 +263,41 @@ def import_database_excel(file_path):
             if not qid or content is None or qid not in question_map:
                 continue
             is_correct = _as_bool(row.get("is_correct"), False)
+            option_rows_by_q.setdefault(qid, []).append((oid, content, is_correct))
 
-            opt = db.session.get(QuestionOption, oid) if oid else None
-            if opt is None:
-                opt = QuestionOption(
-                    id=oid,
-                    question_id=qid,
-                    content=content,
-                    is_correct=is_correct,
-                )
-                db.session.add(opt)
-            else:
-                opt.question_id = qid
-                opt.content = content
-                opt.is_correct = is_correct
-            db.session.flush()
-            counts["question_options"] += 1
+        for qid, items in option_rows_by_q.items():
+            existing_opts = db.session.scalars(
+                select(QuestionOption).where(QuestionOption.question_id == qid).order_by(QuestionOption.id.asc())
+            ).all()
+            if existing_opts and any(is_correct for _, _, is_correct in items):
+                # Clear existing correct flag before updating to satisfy uq_question_options_one_correct
+                for existing in existing_opts:
+                    if existing.is_correct:
+                        existing.is_correct = False
+                db.session.flush()
+
+            by_id = {o.id: o for o in existing_opts}
+            by_content = {o.content: o for o in existing_opts}
+            for oid, content, is_correct in items:
+                opt = by_id.get(oid) if oid else by_content.get(content)
+                if opt is None and oid:
+                    opt = db.session.get(QuestionOption, oid)
+                if opt is None:
+                    opt = QuestionOption(
+                        id=oid,
+                        question_id=qid,
+                        content=content,
+                        is_correct=is_correct,
+                    )
+                    db.session.add(opt)
+                else:
+                    opt.question_id = qid
+                    opt.content = content
+                    opt.is_correct = is_correct
+                db.session.flush()
+                by_id[opt.id] = opt
+                by_content[opt.content] = opt
+                counts["question_options"] += 1
 
         # 6. ASSESSMENTS
         assess_map = {}
