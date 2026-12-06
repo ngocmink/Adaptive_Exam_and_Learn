@@ -29,6 +29,7 @@
             <li><a href="#method">Phương pháp</a></li>
             <li><a href="#roadmap">Lộ trình</a></li>
             <li><a href="#courses">Tài liệu</a></li>
+            <li><a href="{{ url_for('library.practice_page') }}">Luyện tập thích ứng</a></li>
             <li><a href="{{ url_for('library.history_page') }}">Lịch sử làm bài</a></li>
           </ul>
         </nav>
@@ -74,6 +75,7 @@
             <button class="learner-tab active" id="materials-tab" type="button" role="tab" aria-selected="true" data-kind="materials">Tài liệu</button>
             <button class="learner-tab" id="assessments-tab" type="button" role="tab" aria-selected="false" data-kind="assessments">Đề ôn tập</button>
             <button class="learner-tab" id="history-tab" type="button" role="tab" aria-selected="false" data-kind="history">Lịch sử làm bài</button>
+            <a class="learner-tab" href="{{ url_for('library.practice_page') }}" style="text-decoration:none;display:inline-flex;align-items:center;">🎯 Luyện thích ứng</a>
           </div>
         </div>
         <p id="subject-message" class="learner-subject-message" role="status" aria-live="polite"></p>

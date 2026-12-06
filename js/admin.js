@@ -8,6 +8,8 @@
     subjectsSubtab: "subjects",
     subjectsCache: [],
     lessonsCache: [],
+    materialsCache: [],
+    assessmentsCache: [],
     pages: {
       subjects: 1,
       lessons: 1,
@@ -16,10 +18,13 @@
       assessments: 1,
       attempts: 1,
       users: 1,
+      rules: 1,
     },
     charts: {
       line: null,
       donut: null,
+      scoreDist: null,
+      qbankUsage: null,
     },
     assessmentPicker: {
       available: [],
@@ -229,7 +234,7 @@
   // ---------------- NAVIGATION & SIDEBAR ----------------
 
   function switchTab(tabName) {
-    const valid = ["dashboard", "subjects", "materials", "questions", "assessments", "attempts", "users"];
+    const valid = ["dashboard", "subjects", "materials", "questions", "assessments", "attempts", "analytics", "rules", "users"];
     if (!valid.includes(tabName)) tabName = "dashboard";
     state.activeTab = tabName;
 
@@ -254,6 +259,8 @@
     if (tabName === "questions") loadQuestions();
     if (tabName === "assessments") loadAssessments();
     if (tabName === "attempts") loadAttempts();
+    if (tabName === "analytics") loadAnalytics();
+    if (tabName === "rules") loadRules();
     if (tabName === "users") loadUsers();
   }
 
@@ -306,13 +313,18 @@
 
   async function refreshSubjectsAndLessonsCache() {
     try {
-      const [subjRes, lessonRes] = await Promise.all([
+      const [subjRes, lessonRes, matRes, assessRes] = await Promise.all([
         requestJson("/api/admin/subjects?limit=100&include_inactive=true"),
         requestJson("/api/admin/lessons?limit=100"),
+        requestJson("/api/admin/materials?limit=100&include_inactive=true"),
+        requestJson("/api/admin/assessments?limit=100&include_inactive=true"),
       ]);
       state.subjectsCache = subjRes.data || [];
       state.lessonsCache = lessonRes.data || [];
+      state.materialsCache = matRes.data || [];
+      state.assessmentsCache = assessRes.data || [];
       populateSubjectDropdowns();
+      populateAnalyticsAssessmentsDropdown();
     } catch (err) {
       toast(err.message, "error");
     }
@@ -325,6 +337,8 @@
       "#filter-questions-subject",
       "#filter-assessments-subject",
       "#filter-attempts-subject",
+      "#filter-analytics-subject",
+      "#filter-rules-subject",
       "#picker-subject-filter",
     ];
     filterSelectors.forEach((sel) => {
@@ -339,7 +353,7 @@
       if (prev) select.value = prev;
     });
 
-    const formSelectors = ["#lesson-subject", "#mat-subject", "#q-subject", "#assess-subject"];
+    const formSelectors = ["#lesson-subject", "#mat-subject", "#q-subject", "#assess-subject", "#rule-subject"];
     formSelectors.forEach((sel) => {
       const select = document.querySelector(sel);
       if (!select) return;
@@ -352,6 +366,61 @@
         select.value = prev;
       }
     });
+  }
+
+  function populateAnalyticsAssessmentsDropdown() {
+    const select = document.querySelector("#filter-analytics-assessment");
+    if (!select) return;
+    const prev = select.value;
+    const sid = Number(document.querySelector("#filter-analytics-subject")?.value || 0);
+    select.replaceChildren(new Option("Tất cả đề thi", ""));
+    state.assessmentsCache
+      .filter((a) => !sid || a.subject_id === sid)
+      .forEach((a) => {
+        select.append(new Option(`${a.title} (#${a.id})`, String(a.id)));
+      });
+    if (prev && [...select.options].some((o) => o.value === prev)) {
+      select.value = prev;
+    }
+  }
+
+  function renderMaterialChecklist(containerSelector, subjectId, selectedIds = []) {
+    const container = document.querySelector(containerSelector);
+    if (!container) return;
+    container.replaceChildren();
+    const sid = Number(subjectId);
+    const matching = state.materialsCache.filter((m) => m.subject_id === sid);
+    if (!matching.length) {
+      container.append(el("span", "text-muted", "Môn học này chưa có tài liệu nào."));
+      return;
+    }
+    const selectedSet = new Set((selectedIds || []).map(Number));
+    matching.forEach((m) => {
+      const label = el("label", "lesson-check-item");
+      const cb = document.createElement("input");
+      cb.type = "checkbox";
+      cb.value = String(m.id);
+      cb.checked = selectedSet.has(m.id);
+      const statusSuffix = m.is_active ? "" : " (đã ẩn)";
+      label.append(cb, el("span", "", `${m.title}${statusSuffix}`));
+      container.append(label);
+    });
+  }
+
+  function populateRuleMaterialDropdown(subjectId, selectedMaterialId = null) {
+    const select = document.querySelector("#rule-material");
+    if (!select) return;
+    const sid = Number(subjectId);
+    select.replaceChildren(new Option("-- Không gắn tài liệu cụ thể --", ""));
+    state.materialsCache
+      .filter((m) => !sid || m.subject_id === sid)
+      .forEach((m) => {
+        const suffix = m.is_active ? "" : " (đã ẩn)";
+        select.append(new Option(`${m.title}${suffix}`, String(m.id)));
+      });
+    if (selectedMaterialId) {
+      select.value = String(selectedMaterialId);
+    }
   }
 
   function renderLessonChecklist(containerSelector, subjectId, selectedIds = []) {
@@ -1101,6 +1170,12 @@
             render: (a) => {
               const box = el("div");
               box.append(el("strong", "", a.title));
+              if (a.topic || a.material_count) {
+                const meta = [a.topic ? `Chủ đề: ${a.topic}` : "", a.material_count ? `${a.material_count} tài liệu` : ""]
+                  .filter(Boolean)
+                  .join(" · ");
+                box.append(el("div", "text-muted", meta));
+              }
               if (a.description) box.append(el("div", "text-muted", truncate(a.description, 75)));
               return box;
             },
@@ -1261,6 +1336,8 @@
     f.reset();
     f.elements.id.value = assessmentId ? String(assessmentId) : "";
     state.assessmentPicker.selected = [];
+    let selectedLessonIds = [];
+    let selectedMaterialIds = [];
 
     if (assessmentId) {
       try {
@@ -1271,8 +1348,11 @@
         f.elements.title.value = a.title;
         f.elements.duration_minutes.value = a.duration_minutes;
         f.elements.pass_score.value = a.pass_score;
+        if (f.elements.topic) f.elements.topic.value = a.topic || "";
         f.elements.description.value = a.description || "";
         f.elements.is_active.checked = Boolean(a.is_active);
+        selectedLessonIds = a.lesson_ids || [];
+        selectedMaterialIds = a.material_ids || [];
         state.assessmentPicker.selected = (a.questions || []).map((q) => ({
           question_id: q.id,
           content: q.content,
@@ -1292,6 +1372,9 @@
       document.querySelector("#modal-assessment-title").textContent = "Tạo đề thi / bài tập mới";
     }
 
+    renderLessonChecklist("#assess-lessons-checklist", f.elements.subject_id.value, selectedLessonIds);
+    renderMaterialChecklist("#assess-materials-checklist", f.elements.subject_id.value, selectedMaterialIds);
+
     const pickerSubject = document.querySelector("#picker-subject-filter");
     if (pickerSubject && f.elements.subject_id.value) {
       pickerSubject.value = f.elements.subject_id.value;
@@ -1299,6 +1382,11 @@
     openModal("#modal-assessment");
     await loadPickerAvailableQuestions();
   }
+
+  document.querySelector("#assess-subject")?.addEventListener("change", (e) => {
+    renderLessonChecklist("#assess-lessons-checklist", e.target.value, []);
+    renderMaterialChecklist("#assess-materials-checklist", e.target.value, []);
+  });
 
   document.querySelector("#btn-add-assessment")?.addEventListener("click", () => openAssessmentModal());
   document.querySelector("#picker-load-btn")?.addEventListener("click", loadPickerAvailableQuestions);
@@ -1313,14 +1401,23 @@
     e.preventDefault();
     const f = e.currentTarget;
     const id = f.elements.id.value;
+    const lessonIds = [...document.querySelectorAll('#assess-lessons-checklist input[type="checkbox"]:checked')].map((cb) =>
+      Number(cb.value)
+    );
+    const materialIds = [...document.querySelectorAll('#assess-materials-checklist input[type="checkbox"]:checked')].map((cb) =>
+      Number(cb.value)
+    );
     const payload = {
       subject_id: Number(f.elements.subject_id.value),
       type: f.elements.type.value,
       title: f.elements.title.value.trim(),
+      topic: f.elements.topic ? f.elements.topic.value.trim() || null : null,
       duration_minutes: Number(f.elements.duration_minutes.value),
       pass_score: Number(f.elements.pass_score.value),
       description: f.elements.description.value.trim() || null,
       is_active: f.elements.is_active.checked,
+      lesson_ids: lessonIds,
+      material_ids: materialIds,
       question_items: state.assessmentPicker.selected.map((q) => ({
         question_id: q.question_id,
         points: Number(q.points) > 0 ? Number(q.points) : 1,
@@ -1333,6 +1430,7 @@
       });
       closeModal(f.closest(".modal-backdrop"));
       toast(id ? "Đã cập nhật đề thi." : "Đã tạo đề thi mới.", "success");
+      await refreshSubjectsAndLessonsCache();
       loadAssessments();
     } catch (err) {
       toast(err.message, "error");
@@ -1509,6 +1607,255 @@
   document.querySelector("#filter-users-search")?.addEventListener("input", debounce(() => loadUsers(1)));
   document.querySelector("#filter-users-role")?.addEventListener("change", () => loadUsers(1));
 
+  // ---------------- VIEW 8: ANALYTICS (WBS 3.5) ----------------
+
+  async function loadAnalytics() {
+    const params = new URLSearchParams();
+    const sid = document.querySelector("#filter-analytics-subject")?.value;
+    const aid = document.querySelector("#filter-analytics-assessment")?.value;
+    if (sid) params.set("subject_id", sid);
+    if (aid) params.set("assessment_id", aid);
+
+    try {
+      const res = await requestJson(`/api/admin/analytics?${params}`);
+      const d = res.data || {};
+      const sum = d.summary || {};
+      const qb = d.question_bank || {};
+
+      document.querySelector("#an-kpi-started").textContent = String(sum.started_attempts ?? 0);
+      document.querySelector("#an-kpi-completed-sub").textContent = `Hoàn thành: ${sum.completed_attempts ?? 0}`;
+      document.querySelector("#an-kpi-completion").textContent = `${sum.completion_rate ?? 0}%`;
+      document.querySelector("#an-kpi-inprogress-sub").textContent =
+        `Đang làm: ${sum.in_progress_attempts ?? 0} · Đã hủy: ${sum.abandoned_attempts ?? 0}`;
+      document.querySelector("#an-kpi-avg").textContent = `${sum.average_score ?? 0}%`;
+      document.querySelector("#an-kpi-pass-sub").textContent = `Tỷ lệ đạt: ${sum.pass_rate ?? 0}%`;
+      document.querySelector("#an-kpi-qbank").textContent = `${qb.answered_questions ?? 0}/${qb.total_questions ?? 0}`;
+      document.querySelector("#an-kpi-qbank-sub").textContent =
+        `Hoạt động: ${qb.active_questions ?? 0} · Chưa dùng: ${qb.unused_questions ?? 0}`;
+
+      renderAnalyticsCharts(d);
+
+      renderTable(
+        "#analytics-hardest-topics",
+        [
+          {
+            label: "Chủ đề",
+            render: (t) => {
+              const box = el("div");
+              box.append(el("strong", "", t.topic));
+              box.append(el("div", "text-muted", `${t.subject_name} · ${t.question_count} câu hỏi`));
+              return box;
+            },
+          },
+          { label: "Lượt trả lời", render: (t) => String(t.answer_count) },
+          {
+            label: "Tỷ lệ sai",
+            render: (t) => badge(`${t.wrong_rate}% (${t.wrong_count}/${t.answer_count})`, t.wrong_rate >= 50 ? "danger" : "warning"),
+          },
+        ],
+        d.hardest_topics || [],
+        "Chưa có dữ liệu trả lời theo chủ đề."
+      );
+
+      renderTable(
+        "#analytics-hardest-questions",
+        [
+          {
+            label: "Câu hỏi",
+            render: (q) => {
+              const box = el("div");
+              box.append(el("div", "", `#${q.id}: ${truncate(q.content, 85)}`));
+              box.append(el("small", "text-muted", `${q.subject_name}${q.topic ? " · " + q.topic : ""} · Độ khó ${q.difficulty}/10`));
+              return box;
+            },
+          },
+          { label: "Lượt trả lời", render: (q) => String(q.answer_count) },
+          {
+            label: "Tỷ lệ sai",
+            render: (q) => badge(`${q.wrong_rate}% (${q.wrong_count}/${q.answer_count})`, q.wrong_rate >= 50 ? "danger" : "warning"),
+          },
+        ],
+        d.hardest_questions || [],
+        "Chưa có dữ liệu câu hỏi được trả lời."
+      );
+      typesetMath(document.querySelector("#analytics-hardest-questions"));
+    } catch (err) {
+      toast("Không tải được dữ liệu thống kê: " + err.message, "error");
+    }
+  }
+
+  function renderAnalyticsCharts(data) {
+    if (typeof window.Chart === "undefined") return;
+
+    const scoreCanvas = document.querySelector("#chart-score-dist");
+    if (scoreCanvas) {
+      if (state.charts.scoreDist) state.charts.scoreDist.destroy();
+      const dist = data.score_distribution || [];
+      state.charts.scoreDist = new window.Chart(scoreCanvas, {
+        type: "bar",
+        data: {
+          labels: dist.map((b) => b.label),
+          datasets: [
+            {
+              label: "Số bài làm",
+              data: dist.map((b) => b.count),
+              backgroundColor: ["#e74a3b", "#f6c23e", "#36b9cc", "#4e73df", "#1cc88a"],
+              borderRadius: 6,
+            },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { grid: { display: false } },
+            y: { beginAtZero: true, ticks: { precision: 0 } },
+          },
+        },
+      });
+    }
+
+    const qbCanvas = document.querySelector("#chart-qbank-usage");
+    if (qbCanvas) {
+      if (state.charts.qbankUsage) state.charts.qbankUsage.destroy();
+      const qb = data.question_bank || {};
+      const answered = qb.answered_questions || 0;
+      const inAssessOnly = Math.max(0, (qb.used_in_assessments || 0) - answered);
+      const unused = qb.unused_questions || 0;
+      const hasData = answered + inAssessOnly + unused > 0;
+      state.charts.qbankUsage = new window.Chart(qbCanvas, {
+        type: "doughnut",
+        data: {
+          labels: hasData ? ["Đã có học viên làm", "Đã gán đề (chưa ai làm)", "Chưa sử dụng"] : ["Chưa có câu hỏi"],
+          datasets: [
+            {
+              data: hasData ? [answered, inAssessOnly, unused] : [1],
+              backgroundColor: hasData ? ["#1cc88a", "#4e73df", "#d1d3e2"] : ["#eaecf4"],
+              borderWidth: 2,
+              borderColor: "#ffffff",
+            },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: "66%",
+          plugins: { legend: { position: "bottom" } },
+        },
+      });
+    }
+  }
+
+  document.querySelector("#btn-refresh-analytics")?.addEventListener("click", loadAnalytics);
+  document.querySelector("#filter-analytics-subject")?.addEventListener("change", () => {
+    populateAnalyticsAssessmentsDropdown();
+    loadAnalytics();
+  });
+  document.querySelector("#filter-analytics-assessment")?.addEventListener("change", loadAnalytics);
+
+  // ---------------- VIEW 9: LEARNING RULES (WBS 3.4) ----------------
+
+  async function loadRules(page = state.pages.rules) {
+    state.pages.rules = page;
+    const params = new URLSearchParams({ page: String(page), limit: "15" });
+    const search = document.querySelector("#filter-rules-search")?.value.trim();
+    const sid = document.querySelector("#filter-rules-subject")?.value;
+    if (search) params.set("search", search);
+    if (sid) params.set("subject_id", sid);
+
+    try {
+      const res = await requestJson(`/api/admin/learning-rules?${params}`);
+      renderTable(
+        "#rules-table-wrap",
+        [
+          { label: "ID", render: (r) => r.id },
+          { label: "Môn học", render: (r) => r.subject_name },
+          { label: "Điều kiện", render: (r) => badge(r.trigger_condition, "warning") },
+          { label: "Lời khuyên / Hành động", render: (r) => truncate(r.recommended_action, 100) },
+          {
+            label: "Tài liệu gợi ý",
+            render: (r) => (r.target_material_title ? badge(r.target_material_title, "info") : el("span", "text-muted", "Chưa gắn")),
+          },
+          {
+            label: "Thao tác",
+            render: (r) => {
+              const box = el("div", "table-actions");
+              box.append(
+                actionBtn("Sửa", "btn-outline-primary", () => openRuleModal(r)),
+                actionBtn("Xóa", "btn-danger", async () => {
+                  if (!window.confirm(`Xóa quy tắc gợi ý #${r.id}?`)) return;
+                  try {
+                    await requestJson(`/api/admin/learning-rules/${r.id}`, { method: "DELETE" });
+                    toast("Đã xóa quy tắc gợi ý.", "success");
+                    loadRules();
+                  } catch (err) {
+                    toast(err.message, "error");
+                  }
+                })
+              );
+              return box;
+            },
+          },
+        ],
+        res.data || [],
+        "Chưa có quy tắc gợi ý nào."
+      );
+      renderPagination("#rules-pagination", res.pagination, loadRules);
+    } catch (err) {
+      toast(err.message, "error");
+    }
+  }
+
+  function openRuleModal(rule = null) {
+    const f = document.querySelector("#form-rule");
+    if (!f) return;
+    f.reset();
+    f.elements.id.value = rule ? String(rule.id) : "";
+    if (rule) {
+      f.elements.subject_id.value = String(rule.subject_id);
+      f.elements.trigger_condition.value = rule.trigger_condition || "";
+      f.elements.recommended_action.value = rule.recommended_action || "";
+      populateRuleMaterialDropdown(rule.subject_id, rule.target_material_id);
+      document.querySelector("#modal-rule-title").textContent = `Chỉnh sửa quy tắc #${rule.id}`;
+    } else {
+      const sid = f.elements.subject_id.value;
+      populateRuleMaterialDropdown(sid, null);
+      document.querySelector("#modal-rule-title").textContent = "Thêm quy tắc gợi ý mới";
+    }
+    openModal("#modal-rule");
+  }
+
+  document.querySelector("#btn-add-rule")?.addEventListener("click", () => openRuleModal());
+  document.querySelector("#rule-subject")?.addEventListener("change", (e) => {
+    populateRuleMaterialDropdown(e.target.value, null);
+  });
+  document.querySelector("#filter-rules-search")?.addEventListener("input", debounce(() => loadRules(1)));
+  document.querySelector("#filter-rules-subject")?.addEventListener("change", () => loadRules(1));
+
+  document.querySelector("#form-rule")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const f = e.currentTarget;
+    const id = f.elements.id.value;
+    const payload = {
+      subject_id: Number(f.elements.subject_id.value),
+      trigger_condition: f.elements.trigger_condition.value.trim(),
+      recommended_action: f.elements.recommended_action.value.trim(),
+      target_material_id: f.elements.target_material_id.value ? Number(f.elements.target_material_id.value) : null,
+    };
+    try {
+      await requestJson(id ? `/api/admin/learning-rules/${id}` : "/api/admin/learning-rules", {
+        method: id ? "PUT" : "POST",
+        body: JSON.stringify(payload),
+      });
+      closeModal(f.closest(".modal-backdrop"));
+      toast(id ? "Đã cập nhật quy tắc gợi ý." : "Đã tạo quy tắc gợi ý mới.", "success");
+      loadRules();
+    } catch (err) {
+      toast(err.message, "error");
+    }
+  });
+
   // ---------------- USER DROPDOWN, LOGOUT & INIT ----------------
 
   const userMenuBtn = document.querySelector("#user-menu-btn");
@@ -1552,7 +1899,7 @@
 
   (async () => {
     await refreshSubjectsAndLessonsCache();
-    const initialHash = window.location.hash.replace("#", "") || "dashboard";
+    const initialHash = window.location.hash.replace("#", "") || config.initialTab || "dashboard";
     switchTab(initialHash);
   })();
 })();

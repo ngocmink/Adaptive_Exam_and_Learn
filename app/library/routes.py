@@ -1,9 +1,19 @@
 from datetime import timedelta, timezone
 
-from flask import Blueprint, g, redirect, render_template, request, url_for
-from sqlalchemy import func, or_, select
+from flask import Blueprint, g, redirect, render_template, request, session, url_for
+from sqlalchemy import delete, func, or_, select
 from sqlalchemy.orm import selectinload
 
+from app.common.adaptive import (
+    ADAPTIVE_MARKER,
+    analyze_attempt_recommendations,
+    estimate_user_level,
+    get_assessment_links_batch,
+    get_or_create_adaptive_assessment,
+    level_tier_label,
+    select_next_adaptive_question,
+    update_adaptive_level,
+)
 from app.common.decorators import login_required
 from app.common.difficulty import parse_difficulty
 from app.common.material_storage import StorageError, create_pdf_url, legacy_pdf_url, private_response
@@ -159,6 +169,18 @@ def learner_page():
 @login_required
 def history_page():
     return render_template("history.html", user=g.current_user)
+
+
+@library_bp.get("/practice")
+@login_required
+def practice_page():
+    return render_template(
+        "practice.html",
+        user=g.current_user,
+        initial_subject_id=request.args.get("subject_id", ""),
+        initial_lesson_id=request.args.get("lesson_id", ""),
+        initial_topic=request.args.get("topic", ""),
+    )
 
 
 @library_bp.get("/reading")
@@ -336,6 +358,9 @@ def quiz_page():
         remaining_seconds = max(0, int((deadline - utcnow()).total_seconds()))
         deadline_iso = deadline.isoformat()
 
+    assessment_resources = get_assessment_links_batch([assessment.id], active_only=True).get(
+        assessment.id, {}
+    )
     return render_template(
         "quiz.html",
         assessment=assessment,
@@ -345,6 +370,7 @@ def quiz_page():
         saved_answers=saved_answers,
         remaining_seconds=remaining_seconds,
         deadline_iso=deadline_iso,
+        assessment_resources=assessment_resources,
     )
 
 
@@ -657,6 +683,13 @@ def quiz_results():
 
     is_passed = (attempt.score or 0.0) >= assessment.pass_score
     attempt_user = db.session.get(User, attempt.user_id) or g.current_user
+    recommendations = analyze_attempt_recommendations(attempt, assessment)
+    is_adaptive = assessment.description == ADAPTIVE_MARKER
+    assessment_resources = (
+        {}
+        if is_adaptive
+        else get_assessment_links_batch([assessment.id], active_only=True).get(assessment.id, {})
+    )
 
     return render_template(
         "results.html",
@@ -665,12 +698,511 @@ def quiz_results():
         attempt_user=attempt_user,
         is_staff_view=(attempt.user_id != g.current_user.id),
         is_passed=is_passed,
+        is_adaptive=is_adaptive,
         review_list=review_list,
         unanswered_count=unanswered_count,
         wrong_count=wrong_count,
         elapsed_seconds=elapsed_seconds,
         auto_submitted=(request.args.get("auto_submitted") == "1"),
+        recommendations=recommendations,
+        assessment_resources=assessment_resources,
         user=g.current_user,
+    )
+
+
+@library_bp.get("/api/attempts/<int:attempt_id>/recommendations")
+@login_required
+def attempt_recommendations(attempt_id):
+    try:
+        Attempt = get_model("Attempt")
+        Assessment = get_model("Assessment")
+    except RuntimeError as exc:
+        return error_response(str(exc), status=503)
+
+    attempt = db.session.get(Attempt, attempt_id)
+    is_staff = g.current_user.role in {"admin", "teacher"}
+    if attempt is None or (attempt.user_id != g.current_user.id and not is_staff):
+        return error_response("Không tìm thấy kết quả làm bài.", status=404)
+
+    assessment = db.session.get(Assessment, attempt.assessment_id)
+    if assessment is None:
+        return error_response("Không tìm thấy đề thi tương ứng.", status=404)
+
+    if attempt.status == "in_progress":
+        deadline = _attempt_deadline(attempt, assessment)
+        if utcnow() >= deadline:
+            _grade_and_finalize_attempt(attempt, assessment, now=deadline)
+        else:
+            return error_response("Bài làm chưa kết thúc.", status=400)
+
+    return success_response(analyze_attempt_recommendations(attempt, assessment))
+
+
+@library_bp.get("/api/recommendations")
+@login_required
+def latest_recommendations():
+    try:
+        Attempt = get_model("Attempt")
+        Assessment = get_model("Assessment")
+    except RuntimeError as exc:
+        return error_response(str(exc), status=503)
+
+    stmt = (
+        select(Attempt)
+        .join(Assessment, Assessment.id == Attempt.assessment_id)
+        .where(Attempt.user_id == g.current_user.id, Attempt.status == "completed")
+    )
+    subject_id = request.args.get("subject_id")
+    if subject_id:
+        try:
+            stmt = stmt.where(Assessment.subject_id == _as_int(subject_id, "subject_id"))
+        except ValueError as exc:
+            return error_response(str(exc), status=400)
+
+    latest = db.session.scalar(
+        stmt.order_by(Attempt.submit_time.desc(), Attempt.id.desc()).limit(1)
+    )
+    if latest is None:
+        return success_response(
+            {
+                "has_attempts": False,
+                "message": "Hãy hoàn thành ít nhất một bài kiểm tra hoặc luyện tập để nhận gợi ý ôn tập cá nhân hóa.",
+                "recommended_materials": [],
+                "recommended_assessments": [],
+                "adaptive_suggestions": [],
+                "weak_topics": [],
+            }
+        )
+
+    assessment = db.session.get(Assessment, latest.assessment_id)
+    payload = analyze_attempt_recommendations(latest, assessment)
+    payload["has_attempts"] = True
+    payload["attempt_id"] = latest.id
+    payload["assessment_title"] = assessment.title if assessment else ""
+    return success_response(payload)
+
+
+def _serialize_practice_question(question):
+    return {
+        "id": question.id,
+        "topic": question.topic,
+        "content": question.content,
+        "difficulty": float(question.difficulty),
+        "options": [{"id": opt.id, "content": opt.content} for opt in question.options],
+    }
+
+
+@library_bp.get("/api/practice/profile")
+@login_required
+def practice_profile():
+    try:
+        Subject = get_model("Subject")
+        Lesson = get_model("Lesson")
+        Question = get_model("Question")
+        QuestionLesson = get_model("QuestionLesson")
+        subject_id = _as_int(request.args.get("subject_id"), "subject_id")
+    except ValueError as exc:
+        return error_response(str(exc), status=400)
+    except RuntimeError as exc:
+        return error_response(str(exc), status=503)
+
+    subject = db.session.get(Subject, subject_id)
+    if subject is None or not subject.is_active:
+        return error_response("Không tìm thấy môn học.", status=404)
+
+    lesson_id = None
+    if request.args.get("lesson_id"):
+        try:
+            lesson_id = _as_int(request.args.get("lesson_id"), "lesson_id")
+        except ValueError as exc:
+            return error_response(str(exc), status=400)
+    topic = (request.args.get("topic") or "").strip() or None
+
+    level_info = estimate_user_level(g.current_user.id, subject.id, lesson_id=lesson_id, topic=topic)
+
+    q_rows = db.session.scalars(
+        select(Question)
+        .options(selectinload(Question.options))
+        .where(Question.subject_id == subject.id, Question.is_active.is_(True))
+    ).all()
+    usable_qs = [
+        q
+        for q in q_rows
+        if len(q.options) == 4 and sum(1 for o in q.options if o.is_correct) == 1
+    ]
+    topic_counts = {}
+    for q in usable_qs:
+        t = (q.topic or "").strip()
+        if t:
+            topic_counts[t] = topic_counts.get(t, 0) + 1
+
+    q_filtered = usable_qs
+    if lesson_id is not None:
+        linked_qids = set(
+            db.session.scalars(
+                select(QuestionLesson.question_id).where(QuestionLesson.lesson_id == lesson_id)
+            ).all()
+        )
+        q_filtered = [q for q in q_filtered if q.id in linked_qids]
+    if topic:
+        q_filtered = [q for q in q_filtered if (q.topic or "").strip() == topic]
+
+    lessons = db.session.scalars(
+        select(Lesson)
+        .where(Lesson.subject_id == subject.id, Lesson.status == "published")
+        .order_by(Lesson.order_num.asc(), Lesson.id.asc())
+    ).all()
+
+    return success_response(
+        {
+            "subject_id": subject.id,
+            "subject_name": subject.name,
+            "level": level_info["level"],
+            "tier": level_info["tier"],
+            "answered_count": level_info["answered_count"],
+            "available_questions": len(q_filtered),
+            "topics": [
+                {"topic": t, "count": topic_counts[t]} for t in sorted(topic_counts)
+            ],
+            "lessons": [
+                {"id": l.id, "code": l.code, "title": l.title} for l in lessons
+            ],
+        }
+    )
+
+
+@library_bp.post("/api/practice/start")
+@login_required
+def start_adaptive_practice():
+    body = request.get_json(silent=True)
+    if not isinstance(body, dict):
+        return error_response("Request body phải là JSON.", status=400)
+
+    try:
+        Subject = get_model("Subject")
+        Lesson = get_model("Lesson")
+        Attempt = get_model("Attempt")
+        AttemptAnswer = get_model("AttemptAnswer")
+        subject_id = _as_int(body.get("subject_id"), "subject_id")
+    except ValueError as exc:
+        return error_response(str(exc), status=400)
+    except RuntimeError as exc:
+        return error_response(str(exc), status=503)
+
+    subject = db.session.get(Subject, subject_id)
+    if subject is None or not subject.is_active:
+        return error_response("Không tìm thấy môn học.", status=404)
+
+    lesson_id = None
+    if body.get("lesson_id"):
+        try:
+            lesson_id = _as_int(body.get("lesson_id"), "lesson_id")
+        except ValueError as exc:
+            return error_response(str(exc), status=400)
+        lesson = db.session.get(Lesson, lesson_id)
+        if lesson is None or lesson.subject_id != subject.id or lesson.status != "published":
+            return error_response("Không tìm thấy bài học phù hợp.", status=404)
+
+    topic = str(body.get("topic") or "").strip() or None
+    try:
+        target_count = int(body.get("target_count", 10))
+    except (TypeError, ValueError):
+        return error_response("target_count phải là số nguyên.", status=400)
+    target_count = max(1, min(30, target_count))
+
+    level_info = estimate_user_level(
+        g.current_user.id, subject.id, lesson_id=lesson_id, topic=topic
+    )
+    first_q, fallback_used = select_next_adaptive_question(
+        subject.id, level_info["level"], excluded_ids=set(), lesson_id=lesson_id, topic=topic
+    )
+    if first_q is None:
+        return error_response(
+            "Hiện chưa có câu hỏi phù hợp cho môn học/chủ đề đã chọn.", status=404
+        )
+
+    container = get_or_create_adaptive_assessment(subject)
+    attempt = Attempt(
+        user_id=g.current_user.id,
+        assessment_id=container.id,
+        total_questions=1,
+        correct_answers=0,
+        score=None,
+        start_time=utcnow(),
+        status="in_progress",
+    )
+    db.session.add(attempt)
+    db.session.flush()
+    db.session.add(
+        AttemptAnswer(
+            attempt_id=attempt.id,
+            question_id=first_q.id,
+            selected_option_id=None,
+            is_correct=None,
+        )
+    )
+    db.session.commit()
+
+    session[f"adaptive_{attempt.id}"] = {
+        "subject_id": subject.id,
+        "lesson_id": lesson_id,
+        "topic": topic,
+        "target_count": target_count,
+        "current_level": level_info["level"],
+        "initial_level": level_info["level"],
+    }
+    session.modified = True
+
+    return success_response(
+        {
+            "attempt_id": attempt.id,
+            "subject_id": subject.id,
+            "subject_name": subject.name,
+            "lesson_id": lesson_id,
+            "topic": topic,
+            "target_count": target_count,
+            "question_number": 1,
+            "current_level": level_info["level"],
+            "level_tier": level_info["tier"],
+            "fallback_used": fallback_used,
+            "question": _serialize_practice_question(first_q),
+        },
+        "Đã bắt đầu phiên luyện tập thích ứng.",
+        status=201,
+    )
+
+
+@library_bp.post("/api/practice/<int:attempt_id>/answer")
+@login_required
+def answer_adaptive_question(attempt_id):
+    body = request.get_json(silent=True)
+    if not isinstance(body, dict):
+        return error_response("Request body phải là JSON.", status=400)
+
+    try:
+        Attempt = get_model("Attempt")
+        Assessment = get_model("Assessment")
+        AttemptAnswer = get_model("AttemptAnswer")
+        Question = get_model("Question")
+        qid = _as_int(body.get("question_id"), "question_id")
+        selected_opt_id = _as_int(body.get("selected_option_id"), "selected_option_id")
+    except ValueError as exc:
+        return error_response(str(exc), status=400)
+    except RuntimeError as exc:
+        return error_response(str(exc), status=503)
+
+    attempt = db.session.get(Attempt, attempt_id)
+    if attempt is None or attempt.user_id != g.current_user.id:
+        return error_response("Không tìm thấy phiên luyện tập.", status=404)
+
+    assessment = db.session.get(Assessment, attempt.assessment_id)
+    if assessment is None or assessment.description != ADAPTIVE_MARKER:
+        return error_response("Phiên này không phải chế độ luyện tập thích ứng.", status=400)
+
+    if attempt.status != "in_progress":
+        return error_response(
+            "Phiên luyện tập đã kết thúc.",
+            status=409,
+            data={"results_url": url_for("library.quiz_results", attempt_id=attempt.id)},
+        )
+
+    ans_row = db.session.scalar(
+        select(AttemptAnswer).where(
+            AttemptAnswer.attempt_id == attempt.id, AttemptAnswer.question_id == qid
+        )
+    )
+    if ans_row is None:
+        return error_response("Câu hỏi này không thuộc câu hiện tại của phiên luyện tập.", status=400)
+    if ans_row.is_correct is not None:
+        return error_response("Câu hỏi này đã được trả lời.", status=409)
+
+    question = db.session.scalar(
+        select(Question).options(selectinload(Question.options)).where(Question.id == qid)
+    )
+    if question is None:
+        return error_response("Không tìm thấy câu hỏi.", status=404)
+
+    matching_opt = next((o for o in question.options if o.id == selected_opt_id), None)
+    if matching_opt is None:
+        return error_response("Đáp án không thuộc câu hỏi này.", status=400)
+
+    is_correct = bool(matching_opt.is_correct)
+    correct_opt = next((o for o in question.options if o.is_correct), None)
+    ans_row.selected_option_id = matching_opt.id
+    ans_row.is_correct = is_correct
+    if is_correct:
+        attempt.correct_answers = (attempt.correct_answers or 0) + 1
+    db.session.flush()
+
+    meta_key = f"adaptive_{attempt.id}"
+    meta = session.get(meta_key)
+    if not isinstance(meta, dict):
+        est = estimate_user_level(g.current_user.id, assessment.subject_id)
+        meta = {
+            "subject_id": assessment.subject_id,
+            "lesson_id": None,
+            "topic": None,
+            "target_count": 10,
+            "current_level": est["level"],
+        }
+
+    prev_level = float(meta.get("current_level", 5.0))
+    new_level = update_adaptive_level(prev_level, float(question.difficulty), is_correct)
+    meta["current_level"] = new_level
+    session[meta_key] = meta
+    session.modified = True
+
+    all_answers = db.session.scalars(
+        select(AttemptAnswer).where(AttemptAnswer.attempt_id == attempt.id)
+    ).all()
+    answered_count = sum(1 for a in all_answers if a.is_correct is not None)
+    excluded_ids = {a.question_id for a in all_answers}
+    target_count = int(meta.get("target_count", 10))
+
+    feedback = {
+        "question_id": question.id,
+        "is_correct": is_correct,
+        "correct_option_id": correct_opt.id if correct_opt else None,
+        "explanation": question.explanation,
+        "previous_level": prev_level,
+        "new_level": new_level,
+        "level_delta": round(new_level - prev_level, 2),
+        "level_tier": level_tier_label(new_level),
+        "answered_count": answered_count,
+        "correct_answers": attempt.correct_answers,
+    }
+
+    def _finalize_practice(reason_code, message_text):
+        now = utcnow()
+        start_utc = _ensure_utc(attempt.start_time)
+        attempt.total_questions = answered_count
+        attempt.score = (
+            round((attempt.correct_answers / answered_count) * 100, 1)
+            if answered_count > 0
+            else 0.0
+        )
+        attempt.status = "completed"
+        attempt.submit_time = now if now >= start_utc else start_utc
+        db.session.commit()
+        return success_response(
+            {
+                **feedback,
+                "session_completed": True,
+                "completion_reason": reason_code,
+                "results_url": url_for("library.quiz_results", attempt_id=attempt.id),
+            },
+            message_text,
+        )
+
+    if answered_count >= target_count:
+        return _finalize_practice(
+            "target_reached", "Bạn đã hoàn thành đủ số câu mục tiêu!"
+        )
+
+    next_q, fallback_used = select_next_adaptive_question(
+        meta.get("subject_id", assessment.subject_id),
+        new_level,
+        excluded_ids=excluded_ids,
+        lesson_id=meta.get("lesson_id"),
+        topic=meta.get("topic"),
+    )
+    if next_q is None:
+        return _finalize_practice(
+            "pool_exhausted",
+            "Đã hoàn thành toàn bộ câu hỏi phù hợp còn lại trong chủ đề này!",
+        )
+
+    db.session.add(
+        AttemptAnswer(
+            attempt_id=attempt.id,
+            question_id=next_q.id,
+            selected_option_id=None,
+            is_correct=None,
+        )
+    )
+    attempt.total_questions = answered_count + 1
+    db.session.commit()
+
+    return success_response(
+        {
+            **feedback,
+            "session_completed": False,
+            "question_number": answered_count + 1,
+            "target_count": target_count,
+            "fallback_used": fallback_used,
+            "next_question": _serialize_practice_question(next_q),
+        }
+    )
+
+
+@library_bp.post("/api/practice/<int:attempt_id>/finish")
+@login_required
+def finish_adaptive_practice(attempt_id):
+    try:
+        Attempt = get_model("Attempt")
+        Assessment = get_model("Assessment")
+        AttemptAnswer = get_model("AttemptAnswer")
+    except RuntimeError as exc:
+        return error_response(str(exc), status=503)
+
+    attempt = db.session.get(Attempt, attempt_id)
+    if attempt is None or attempt.user_id != g.current_user.id:
+        return error_response("Không tìm thấy phiên luyện tập.", status=404)
+
+    assessment = db.session.get(Assessment, attempt.assessment_id)
+    if assessment is None or assessment.description != ADAPTIVE_MARKER:
+        return error_response("Phiên này không phải chế độ luyện tập thích ứng.", status=400)
+
+    if attempt.status == "completed":
+        return success_response(
+            {
+                "session_completed": True,
+                "results_url": url_for("library.quiz_results", attempt_id=attempt.id),
+            }
+        )
+
+    db.session.execute(
+        delete(AttemptAnswer).where(
+            AttemptAnswer.attempt_id == attempt.id, AttemptAnswer.is_correct.is_(None)
+        )
+    )
+    db.session.flush()
+
+    graded = db.session.scalars(
+        select(AttemptAnswer).where(AttemptAnswer.attempt_id == attempt.id)
+    ).all()
+    answered_count = len(graded)
+    correct_count = sum(1 for a in graded if a.is_correct)
+    now = utcnow()
+    start_utc = _ensure_utc(attempt.start_time)
+
+    if answered_count == 0:
+        attempt.total_questions = 0
+        attempt.correct_answers = 0
+        attempt.status = "abandoned"
+        attempt.submit_time = now if now >= start_utc else start_utc
+        db.session.commit()
+        return success_response(
+            {"abandoned": True, "redirect_url": url_for("library.practice_page")},
+            "Đã hủy phiên luyện tập chưa có câu trả lời.",
+        )
+
+    attempt.total_questions = answered_count
+    attempt.correct_answers = correct_count
+    attempt.score = round((correct_count / answered_count) * 100, 1)
+    attempt.status = "completed"
+    attempt.submit_time = now if now >= start_utc else start_utc
+    db.session.commit()
+
+    return success_response(
+        {
+            "session_completed": True,
+            "score": attempt.score,
+            "correct_answers": correct_count,
+            "total_questions": answered_count,
+            "results_url": url_for("library.quiz_results", attempt_id=attempt.id),
+        },
+        "Đã hoàn thành phiên luyện tập thích ứng.",
     )
 
 
@@ -881,8 +1413,9 @@ def _material_data(material):
     }
 
 
-def _assessment_data(assessment, question_count, author_name=None):
+def _assessment_data(assessment, question_count, author_name=None, links_info=None):
     subject = getattr(assessment, "subject", None)
+    links = links_info or {}
     return {
         "id": assessment.id,
         "subject_id": assessment.subject_id,
@@ -894,6 +1427,10 @@ def _assessment_data(assessment, question_count, author_name=None):
         "pass_score": assessment.pass_score,
         "question_count": question_count,
         "author_name": author_name or "Giảng viên VISE",
+        "topic": links.get("topic"),
+        "lessons": links.get("lessons", []),
+        "materials": links.get("materials", []),
+        "related_topics": links.get("related_topics", []),
     }
 
 
@@ -979,13 +1516,18 @@ def list_assessments():
     try:
         Assessment = get_model("Assessment")
         AssessmentQuestion = get_model("AssessmentQuestion")
+        LearningRule = get_model("LearningRule")
         Subject = get_model("Subject")
         User = get_model("User")
         page, limit = get_page_args()
         stmt = (
             select(Assessment)
             .join(Subject, Subject.id == Assessment.subject_id)
-            .where(Assessment.is_active.is_(True), Subject.is_active.is_(True))
+            .where(
+                Assessment.is_active.is_(True),
+                Subject.is_active.is_(True),
+                or_(Assessment.description.is_(None), Assessment.description != ADAPTIVE_MARKER),
+            )
         )
 
         search = request.args.get("search", "").strip()
@@ -1006,13 +1548,28 @@ def list_assessments():
             from app.models.hierarchy import QuestionLesson
 
             lid = _as_int(lesson_id, "lesson_id")
-            stmt = stmt.where(
-                Assessment.id.in_(
-                    select(AssessmentQuestion.assessment_id)
-                    .join(QuestionLesson, QuestionLesson.question_id == AssessmentQuestion.question_id)
-                    .where(QuestionLesson.lesson_id == lid)
+            explicit_rules = db.session.scalars(
+                select(LearningRule).where(
+                    LearningRule.trigger_condition.like(f"__assessment_lesson__:%:{lid}")
                 )
+            ).all()
+            explicit_aids = []
+            for r in explicit_rules:
+                try:
+                    explicit_aids.append(int(r.trigger_condition.split(":")[1]))
+                except (IndexError, ValueError):
+                    pass
+            ql_subq = (
+                select(AssessmentQuestion.assessment_id)
+                .join(QuestionLesson, QuestionLesson.question_id == AssessmentQuestion.question_id)
+                .where(QuestionLesson.lesson_id == lid)
             )
+            if explicit_aids:
+                stmt = stmt.where(
+                    or_(Assessment.id.in_(explicit_aids), Assessment.id.in_(ql_subq))
+                )
+            else:
+                stmt = stmt.where(Assessment.id.in_(ql_subq))
 
         assessment_type = request.args.get("type", "").strip().lower()
         if assessment_type:
@@ -1031,6 +1588,7 @@ def list_assessments():
             if creator_ids
             else {}
         )
+        links_batch = get_assessment_links_batch([a.id for a in result.items], active_only=True)
         data = []
         for assessment in result.items:
             count = db.session.scalar(
@@ -1043,6 +1601,7 @@ def list_assessments():
                     assessment,
                     count or 0,
                     author_map.get(assessment.created_by),
+                    links_batch.get(assessment.id),
                 )
             )
     except ValueError as exc:
@@ -1072,7 +1631,40 @@ def assessment_detail(assessment_id):
         )
     )
     author = db.session.get(User, assessment.created_by) if assessment.created_by else None
+    links = get_assessment_links_batch([assessment.id], active_only=True).get(assessment.id, {})
     # Public detail deliberately excludes question text and correct answers.
     return success_response(
-        _assessment_data(assessment, question_count or 0, author.full_name if author else None)
+        _assessment_data(assessment, question_count or 0, author.full_name if author else None, links)
+    )
+
+
+@library_bp.get("/api/assessments/<int:assessment_id>/resources")
+@login_required
+def assessment_resources(assessment_id):
+    try:
+        Assessment = get_model("Assessment")
+    except RuntimeError as exc:
+        return error_response(str(exc), status=503)
+
+    assessment = db.session.get(Assessment, assessment_id)
+    if (
+        assessment is None
+        or not assessment.is_active
+        or not assessment.subject
+        or not assessment.subject.is_active
+        or assessment.description == ADAPTIVE_MARKER
+    ):
+        return error_response("Không tìm thấy đề thi.", status=404)
+
+    links = get_assessment_links_batch([assessment.id], active_only=True).get(assessment.id, {})
+    return success_response(
+        {
+            "assessment_id": assessment.id,
+            "subject_id": assessment.subject_id,
+            "subject_name": assessment.subject.name,
+            "topic": links.get("topic"),
+            "lessons": links.get("lessons", []),
+            "materials": links.get("materials", []),
+            "related_topics": links.get("related_topics", []),
+        }
     )

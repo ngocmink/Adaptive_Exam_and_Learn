@@ -157,6 +157,7 @@
       }
     } else {
       if (record.type) facts.push(record.type);
+      if (record.topic) facts.push("Chủ đề: " + record.topic);
       if (record.question_count !== null && record.question_count !== undefined) {
         facts.push(String(record.question_count) + " câu hỏi");
       }
@@ -175,6 +176,39 @@
 
     if (record.description) {
       appendText(card, "p", record.description, "learner-card-description");
+    }
+
+    if (recordKind === "assessments" && Array.isArray(record.materials) && record.materials.length) {
+      const matRow = document.createElement("div");
+      matRow.style.cssText = "font-size:13px;color:#4d4ca2;margin-bottom:8px;display:flex;flex-wrap:wrap;gap:6px;";
+      const lbl = document.createElement("span");
+      lbl.textContent = "📚 Tài liệu kèm:";
+      lbl.style.fontWeight = "600";
+      matRow.append(lbl);
+      record.materials.forEach((m) => {
+        const ml = document.createElement("a");
+        ml.href = m.reading_url;
+        ml.textContent = m.title;
+        ml.style.cssText = "color:#4d4ca2;text-decoration:underline;";
+        matRow.append(ml);
+      });
+      card.append(matRow);
+    }
+
+    if (recordKind === "assessments" && Array.isArray(record.related_topics) && record.related_topics.length) {
+      const relRow = document.createElement("div");
+      relRow.style.cssText = "font-size:12.5px;color:#55536f;margin-bottom:10px;display:flex;flex-wrap:wrap;gap:5px;align-items:center;";
+      const lbl = document.createElement("span");
+      lbl.textContent = "Liên quan:";
+      relRow.append(lbl);
+      record.related_topics.slice(0, 3).forEach((rt) => {
+        const chip = document.createElement("a");
+        chip.href = rt.filter_url;
+        chip.textContent = rt.title;
+        chip.style.cssText = "padding:2px 8px;border-radius:999px;background:#eef2f6;color:#26264a;text-decoration:none;";
+        relRow.append(chip);
+      });
+      card.append(relRow);
     }
 
     if (recordKind === "materials") {
@@ -298,6 +332,14 @@
         }
       });
       if (subjectMessage) subjectMessage.textContent = "";
+      const params = new URLSearchParams(window.location.search);
+      const qLid = params.get("lesson_id");
+      const qSid = params.get("subject_id");
+      if (qLid && [...subjectFilter.options].some((o) => o.value === String(qLid))) {
+        subjectFilter.value = String(qLid);
+      } else if (qSid && [...subjectFilter.options].some((o) => o.value === `subject:${qSid}`)) {
+        subjectFilter.value = `subject:${qSid}`;
+      }
     } catch (error) {
       subjectFilter.disabled = true;
       if (subjectMessage) subjectMessage.textContent = "Không tải được danh sách môn và bài học. " + error.message;
@@ -438,6 +480,5 @@
     });
   }
 
-  loadLessons();
-  loadRecords(1);
+  loadLessons().then(() => loadRecords(1));
 })();

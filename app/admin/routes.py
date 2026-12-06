@@ -2,6 +2,11 @@ from flask import Blueprint, g, render_template, request
 from sqlalchemy import delete, func, select
 from urllib.parse import urlparse
 
+from app.common.adaptive import (
+    ASSESSMENT_TOPIC_PREFIX,
+    is_internal_assessment_rule_expr,
+    sync_assessment_links,
+)
 from app.common.decorators import role_required
 from app.common.difficulty import parse_difficulty
 from app.common.material_storage import material_source
@@ -21,7 +26,13 @@ USER_ROLES = {"student", "teacher", "admin"}
 @admin_bp.get("/admin")
 @role_required(MANAGER_ROLES)
 def admin_page():
-    return render_template("admin_dashboard.html", user=g.current_user)
+    return render_template("admin_dashboard.html", user=g.current_user, initial_tab="dashboard")
+
+
+@admin_bp.get("/admin/analytics")
+@role_required(MANAGER_ROLES)
+def admin_analytics_page():
+    return render_template("admin_dashboard.html", user=g.current_user, initial_tab="analytics")
 
 
 def _body():
@@ -772,6 +783,12 @@ def create_assessment():
             )
             for index, (qid, pts) in enumerate(q_items, start=1)
         ])
+        sync_assessment_links(
+            assessment,
+            topic=body.get("topic") if "topic" in body else None,
+            lesson_ids=_parse_int_list(body.get("lesson_ids"), "lesson_ids") if "lesson_ids" in body else None,
+            material_ids=_parse_int_list(body.get("material_ids"), "material_ids") if "material_ids" in body else None,
+        )
         db.session.commit()
     except (ValueError, TypeError, KeyError) as exc:
         db.session.rollback()
@@ -837,6 +854,12 @@ def update_assessment(assessment_id):
                 ).all()
             ]
             _validate_assessment_questions_subject(assessment.subject_id, existing_items)
+        sync_assessment_links(
+            assessment,
+            topic=body.get("topic") if "topic" in body else None,
+            lesson_ids=_parse_int_list(body.get("lesson_ids"), "lesson_ids") if "lesson_ids" in body else None,
+            material_ids=_parse_int_list(body.get("material_ids"), "material_ids") if "material_ids" in body else None,
+        )
         db.session.commit()
     except (ValueError, TypeError, KeyError) as exc:
         db.session.rollback()
@@ -891,3 +914,124 @@ def update_user_role(user_id):
         {"id": target.id, "role": target.role},
         "Đã cập nhật vai trò người dùng.",
     )
+
+
+# ---------------- LEARNING RULES (WBS 3.4) ----------------
+
+@admin_bp.post("/api/admin/learning-rules")
+@role_required(MANAGER_ROLES)
+def create_learning_rule():
+    body = _body()
+    if body is None:
+        return error_response("Request body phải là JSON.", status=400)
+    try:
+        LearningRule = get_model("LearningRule")
+        Subject = get_model("Subject")
+        Material = get_model("Material")
+        subject_id = int(body.get("subject_id"))
+        if db.session.get(Subject, subject_id) is None:
+            raise ValueError("Môn học không tồn tại.")
+        trigger_condition = _required_text(body, "trigger_condition", 300)
+        if trigger_condition.startswith("__assessment_"):
+            raise ValueError("trigger_condition không được dùng tiền tố nội bộ.")
+        recommended_action = _required_text(body, "recommended_action")
+        raw_mid = body.get("target_material_id")
+        target_material_id = int(raw_mid) if raw_mid not in (None, "") else None
+        if target_material_id is not None:
+            mat = db.session.get(Material, target_material_id)
+            if mat is None or mat.subject_id != subject_id:
+                raise ValueError("Tài liệu gợi ý phải thuộc cùng môn học với quy tắc.")
+        rule = LearningRule(
+            subject_id=subject_id,
+            trigger_condition=trigger_condition,
+            recommended_action=recommended_action,
+            target_material_id=target_material_id,
+        )
+        db.session.add(rule)
+        db.session.commit()
+    except (ValueError, TypeError) as exc:
+        db.session.rollback()
+        return error_response(str(exc), status=400)
+    except RuntimeError as exc:
+        return error_response(str(exc), status=503)
+    return success_response(
+        {
+            "id": rule.id,
+            "subject_id": rule.subject_id,
+            "trigger_condition": rule.trigger_condition,
+            "recommended_action": rule.recommended_action,
+            "target_material_id": rule.target_material_id,
+        },
+        "Đã tạo quy tắc gợi ý.",
+        status=201,
+    )
+
+
+@admin_bp.put("/api/admin/learning-rules/<int:rule_id>")
+@role_required(MANAGER_ROLES)
+def update_learning_rule(rule_id):
+    body = _body()
+    if body is None:
+        return error_response("Request body phải là JSON.", status=400)
+    try:
+        LearningRule = get_model("LearningRule")
+        Material = get_model("Material")
+    except RuntimeError as exc:
+        return error_response(str(exc), status=503)
+
+    rule = db.session.get(LearningRule, rule_id)
+    if rule is None or (rule.trigger_condition or "").startswith("__assessment_"):
+        return error_response("Không tìm thấy quy tắc gợi ý.", status=404)
+    try:
+        if "subject_id" in body:
+            rule.subject_id = int(body["subject_id"])
+        if "trigger_condition" in body:
+            tc = _required_text(body, "trigger_condition", 300)
+            if tc.startswith("__assessment_"):
+                raise ValueError("trigger_condition không được dùng tiền tố nội bộ.")
+            rule.trigger_condition = tc
+        if "recommended_action" in body:
+            rule.recommended_action = _required_text(body, "recommended_action")
+        if "target_material_id" in body:
+            raw_mid = body.get("target_material_id")
+            if raw_mid in (None, ""):
+                rule.target_material_id = None
+            else:
+                mid = int(raw_mid)
+                mat = db.session.get(Material, mid)
+                if mat is None or mat.subject_id != rule.subject_id:
+                    raise ValueError("Tài liệu gợi ý phải thuộc cùng môn học với quy tắc.")
+                rule.target_material_id = mid
+        elif rule.target_material_id is not None:
+            mat = db.session.get(Material, rule.target_material_id)
+            if mat is None or mat.subject_id != rule.subject_id:
+                rule.target_material_id = None
+        db.session.commit()
+    except (ValueError, TypeError) as exc:
+        db.session.rollback()
+        return error_response(str(exc), status=400)
+    return success_response(
+        {
+            "id": rule.id,
+            "subject_id": rule.subject_id,
+            "trigger_condition": rule.trigger_condition,
+            "recommended_action": rule.recommended_action,
+            "target_material_id": rule.target_material_id,
+        },
+        "Đã cập nhật quy tắc gợi ý.",
+    )
+
+
+@admin_bp.delete("/api/admin/learning-rules/<int:rule_id>")
+@role_required(MANAGER_ROLES)
+def delete_learning_rule(rule_id):
+    try:
+        LearningRule = get_model("LearningRule")
+    except RuntimeError as exc:
+        return error_response(str(exc), status=503)
+    rule = db.session.get(LearningRule, rule_id)
+    if rule is None or (rule.trigger_condition or "").startswith("__assessment_"):
+        return error_response("Không tìm thấy quy tắc gợi ý.", status=404)
+    db.session.delete(rule)
+    db.session.commit()
+    return success_response({"id": rule_id, "deleted": True}, "Đã xóa quy tắc gợi ý.")

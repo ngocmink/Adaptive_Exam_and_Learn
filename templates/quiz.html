@@ -590,10 +590,33 @@
         <div class="badges-row">
           <span class="badge">{{ assessment.subject.name }}</span>
           <span class="badge badge-secondary">Loại: {{ assessment.type }}</span>
+          {% if assessment_resources and assessment_resources.topic %}
+            <span class="badge badge-secondary">Chủ đề: {{ assessment_resources.topic }}</span>
+          {% endif %}
           <span class="badge badge-secondary">{{ aqs|length }} câu hỏi</span>
           <span class="badge badge-secondary">Thời gian: {{ assessment.duration_minutes }} phút</span>
           <span class="badge badge-secondary">Điểm đạt: {{ assessment.pass_score }}%</span>
         </div>
+        {% if assessment_resources and (assessment_resources.materials or assessment_resources.related_topics) %}
+          <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border);font-size:13px;color:var(--text-muted);display:flex;flex-direction:column;gap:6px;">
+            {% if assessment_resources.materials %}
+              <div>
+                <strong>📚 Tài liệu ôn tập đi kèm:</strong>
+                {% for mat in assessment_resources.materials %}
+                  <a href="{{ mat.reading_url }}" target="_blank" style="margin-left:8px;color:var(--primary);font-weight:600;">{{ mat.title }}</a>
+                {% endfor %}
+              </div>
+            {% endif %}
+            {% if assessment_resources.related_topics %}
+              <div>
+                <strong>🔗 Chủ đề liên quan:</strong>
+                {% for rt in assessment_resources.related_topics %}
+                  <a href="{{ rt.filter_url }}" target="_blank" style="margin-left:6px;color:var(--accent);text-decoration:underline;">{{ rt.title }}</a>
+                {% endfor %}
+              </div>
+            {% endif %}
+          </div>
+        {% endif %}
       </section>
 
       {% if not aqs %}

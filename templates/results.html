@@ -415,12 +415,112 @@
 
       <div class="actions-row">
         {% if not is_staff_view %}
-          <a href="{{ url_for('library.quiz_page', id=assessment.id, retake=1) }}" class="btn btn-primary">Làm lại bài thi</a>
+          {% if is_adaptive %}
+            <a href="{{ url_for('library.practice_page', subject_id=assessment.subject_id) }}" class="btn btn-primary">Luyện tập thích ứng tiếp</a>
+          {% else %}
+            <a href="{{ url_for('library.quiz_page', id=assessment.id, retake=1) }}" class="btn btn-primary">Làm lại bài thi</a>
+          {% endif %}
         {% endif %}
         <a href="{{ url_for('library.history_page') }}" class="btn btn-secondary">Xem lịch sử làm bài</a>
         <a href="{{ url_for('library.learner_page') }}" class="btn btn-secondary">Quay lại kho học tập</a>
       </div>
     </section>
+
+    {% if recommendations %}
+    <section id="recommendations-panel" class="review-controls" aria-label="Phân tích và gợi ý ôn tập">
+      <h2 class="review-title" style="margin-bottom:8px;">🎯 Phân tích kết quả &amp; Gợi ý ôn tập</h2>
+      {% if recommendations.status_code == 'no_review_needed' %}
+        <div style="padding:12px 16px;border-radius:10px;background:var(--success-light);color:var(--success);font-weight:600;">
+          {{ recommendations.message }}
+        </div>
+      {% elif recommendations.status_code == 'no_matching_content' %}
+        <div style="padding:12px 16px;border-radius:10px;background:var(--warning-light);color:var(--warning);font-weight:600;margin-bottom:12px;">
+          {{ recommendations.message }}
+        </div>
+      {% else %}
+        <p style="color:var(--text-muted);font-size:14.5px;margin-bottom:14px;">{{ recommendations.message }}</p>
+      {% endif %}
+
+      {% if recommendations.topic_breakdown %}
+        <div style="display:flex;flex-wrap:wrap;gap:8px;margin:12px 0;">
+          {% for tb in recommendations.topic_breakdown %}
+            <span class="jump-pill {{ 'correct' if tb.accuracy >= 70 else 'incorrect' }}" style="height:auto;padding:6px 12px;">
+              {{ tb.label }}: {{ tb.correct }}/{{ tb.total }} ({{ tb.accuracy }}%)
+            </span>
+          {% endfor %}
+        </div>
+      {% endif %}
+
+      {% if recommendations.triggered_rules %}
+        <div style="margin:10px 0;padding:10px 14px;background:#eef2ff;border-radius:10px;font-size:13.5px;color:var(--accent);">
+          <strong>Lời khuyên theo quy tắc học tập:</strong>
+          <ul style="margin:4px 0 0 18px;">
+            {% for tr in recommendations.triggered_rules %}
+              <li>{{ tr.action }}</li>
+            {% endfor %}
+          </ul>
+        </div>
+      {% endif %}
+
+      {% if recommendations.recommended_materials %}
+        <div style="margin-top:14px;">
+          <strong style="font-size:14.5px;color:var(--accent);">📄 Tài liệu ôn tập được gợi ý:</strong>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin-top:8px;">
+            {% for mat in recommendations.recommended_materials %}
+              <div style="border:1px solid var(--border);border-radius:10px;padding:12px;background:#fafafc;">
+                <div style="font-weight:700;color:var(--accent);">{{ mat.title }}</div>
+                <div style="font-size:12.5px;color:var(--text-muted);margin:4px 0 8px;">{{ mat.reason }}</div>
+                <a href="{{ mat.reading_url }}" class="btn btn-primary" style="padding:6px 12px;font-size:13px;">Mở tài liệu</a>
+              </div>
+            {% endfor %}
+          </div>
+        </div>
+      {% endif %}
+
+      {% if recommendations.recommended_assessments or recommendations.adaptive_suggestions %}
+        <div style="margin-top:14px;">
+          <strong style="font-size:14.5px;color:var(--accent);">📝 Bài luyện tập đề xuất:</strong>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin-top:8px;">
+            {% for ad in recommendations.adaptive_suggestions %}
+              <div style="border:1px solid #c7d2fe;border-radius:10px;padding:12px;background:#f5f7ff;">
+                <div style="font-weight:700;color:var(--primary);">Luyện thích ứng: {{ ad.label }}</div>
+                <div style="font-size:12.5px;color:var(--text-muted);margin:4px 0 8px;">{{ ad.reason }}</div>
+                <a href="{{ ad.practice_url }}" class="btn btn-primary" style="padding:6px 12px;font-size:13px;">Luyện tập ngay</a>
+              </div>
+            {% endfor %}
+            {% for ra in recommendations.recommended_assessments %}
+              <div style="border:1px solid var(--border);border-radius:10px;padding:12px;background:#fafafc;">
+                <div style="font-weight:700;color:var(--accent);">{{ ra.title }}</div>
+                <div style="font-size:12.5px;color:var(--text-muted);margin:4px 0 8px;">{{ ra.reason }}</div>
+                <a href="{{ ra.quiz_url }}" class="btn btn-secondary" style="padding:6px 12px;font-size:13px;">Làm đề này</a>
+              </div>
+            {% endfor %}
+          </div>
+        </div>
+      {% endif %}
+
+      {% if assessment_resources and (assessment_resources.materials or assessment_resources.related_topics) %}
+        <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border);font-size:13.5px;">
+          {% if assessment_resources.materials %}
+            <div style="margin-bottom:6px;">
+              <strong>Tài liệu bổ trợ của đề:</strong>
+              {% for m in assessment_resources.materials %}
+                <a href="{{ m.reading_url }}" target="_blank" style="margin-left:8px;color:var(--primary);font-weight:600;">📄 {{ m.title }}</a>
+              {% endfor %}
+            </div>
+          {% endif %}
+          {% if assessment_resources.related_topics %}
+            <div>
+              <strong>Chủ đề liên quan:</strong>
+              {% for rt in assessment_resources.related_topics %}
+                <a href="{{ rt.filter_url }}" style="margin-left:6px;display:inline-block;padding:2px 8px;border-radius:999px;background:#eef2f6;color:var(--accent);text-decoration:none;font-size:12.5px;">{{ rt.title }}</a>
+              {% endfor %}
+            </div>
+          {% endif %}
+        </div>
+      {% endif %}
+    </section>
+    {% endif %}
 
     <section class="review-controls" aria-label="Lọc và nhảy nhanh câu hỏi">
       <div class="review-filter-tabs">

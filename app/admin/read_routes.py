@@ -4,6 +4,11 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.orm import selectinload
 from werkzeug.exceptions import BadRequest, NotFound
 
+from app.common.adaptive import (
+    ADAPTIVE_MARKER,
+    get_assessment_links_batch,
+    is_internal_assessment_rule_expr,
+)
 from app.common.difficulty import parse_difficulty
 from app.common.pagination import boolean_arg, paginate, positive_int
 from app.common.read_access import staff_required
@@ -13,6 +18,8 @@ from app.models import (
     Assessment,
     AssessmentQuestion,
     Attempt,
+    AttemptAnswer,
+    LearningRule,
     Lesson,
     LessonMaterial,
     Material,
@@ -113,9 +120,21 @@ def overview():
         db.session.scalar(select(func.count(Question.id)).where(Question.is_active.is_(True)))
         or 0
     )
-    assessments_total = db.session.scalar(select(func.count(Assessment.id))) or 0
+    assessments_total = (
+        db.session.scalar(
+            select(func.count(Assessment.id)).where(
+                or_(Assessment.description.is_(None), Assessment.description != ADAPTIVE_MARKER)
+            )
+        )
+        or 0
+    )
     assessments_active = (
-        db.session.scalar(select(func.count(Assessment.id)).where(Assessment.is_active.is_(True)))
+        db.session.scalar(
+            select(func.count(Assessment.id)).where(
+                Assessment.is_active.is_(True),
+                or_(Assessment.description.is_(None), Assessment.description != ADAPTIVE_MARKER),
+            )
+        )
         or 0
     )
     users_total = db.session.scalar(select(func.count(User.id))) or 0
@@ -536,9 +555,13 @@ def assessments():
     page = positive_int("page", 1)
     limit = positive_int("limit", 9, 100)
     statement = filters(
-        select(Assessment).options(
+        select(Assessment)
+        .options(
             selectinload(Assessment.subject),
             selectinload(Assessment.assessment_questions).load_only(AssessmentQuestion.id),
+        )
+        .where(
+            or_(Assessment.description.is_(None), Assessment.description != ADAPTIVE_MARKER)
         ),
         Assessment,
     )
@@ -560,6 +583,7 @@ def assessments():
                     .group_by(Attempt.assessment_id)
                 ).all()
             )
+        links_batch = get_assessment_links_batch(a_ids, active_only=False)
         return [
             {
                 "id": a.id,
@@ -574,6 +598,8 @@ def assessments():
                 "is_active": a.is_active,
                 "question_count": len(a.assessment_questions),
                 "attempt_count": attempt_map.get(a.id, 0),
+                "topic": links_batch.get(a.id, {}).get("topic"),
+                "material_count": len(links_batch.get(a.id, {}).get("material_ids", [])),
                 "created_at": a.created_at.isoformat(),
             }
             for a in items
@@ -599,6 +625,7 @@ def assessment_detail(assessment_id):
         raise NotFound("Assessment not found.")
 
     ordered = sorted(assessment.assessment_questions, key=lambda item: item.order_num)
+    links = get_assessment_links_batch([assessment.id], active_only=False).get(assessment.id, {})
     return success_response(
         {
             "id": assessment.id,
@@ -612,6 +639,11 @@ def assessment_detail(assessment_id):
             "created_by": assessment.created_by,
             "is_active": assessment.is_active,
             "created_at": assessment.created_at.isoformat() if assessment.created_at else None,
+            "topic": links.get("explicit_topic") or "",
+            "lesson_ids": links.get("lesson_ids", []),
+            "lessons": links.get("lessons", []),
+            "material_ids": links.get("material_ids", []),
+            "materials": links.get("materials", []),
             "question_ids": [aq.question_id for aq in ordered],
             "questions": [
                 {
@@ -783,3 +815,259 @@ def users():
         ]
 
     return _paginated_response(statement, page, limit, serialize_all)
+
+
+@admin_read_bp.get("/learning-rules")
+@staff_required
+def learning_rules():
+    page = positive_int("page", 1)
+    limit = positive_int("limit", 20, 100)
+    statement = select(LearningRule).where(~is_internal_assessment_rule_expr())
+    subject_id = positive_int("subject_id")
+    if subject_id is not None:
+        statement = statement.where(LearningRule.subject_id == subject_id)
+    search = request.args.get("search", "").strip()
+    if search:
+        statement = statement.where(
+            or_(
+                _unaccent_contains(LearningRule.trigger_condition, search),
+                _unaccent_contains(LearningRule.recommended_action, search),
+            )
+        )
+    statement = statement.order_by(LearningRule.id.desc())
+
+    def serialize_all(items):
+        s_ids = {r.subject_id for r in items}
+        m_ids = {r.target_material_id for r in items if r.target_material_id is not None}
+        subj_map = (
+            {s.id: s for s in db.session.scalars(select(Subject).where(Subject.id.in_(s_ids))).all()}
+            if s_ids
+            else {}
+        )
+        mat_map = (
+            {m.id: m for m in db.session.scalars(select(Material).where(Material.id.in_(m_ids))).all()}
+            if m_ids
+            else {}
+        )
+        return [
+            {
+                "id": r.id,
+                "subject_id": r.subject_id,
+                "subject_name": subj_map[r.subject_id].name if r.subject_id in subj_map else None,
+                "trigger_condition": r.trigger_condition,
+                "recommended_action": r.recommended_action,
+                "target_material_id": r.target_material_id,
+                "target_material_title": (
+                    mat_map[r.target_material_id].title
+                    if r.target_material_id and r.target_material_id in mat_map
+                    else None
+                ),
+            }
+            for r in items
+        ]
+
+    return _paginated_response(statement, page, limit, serialize_all)
+
+
+@admin_read_bp.get("/analytics")
+@staff_required
+def analytics():
+    from app.library.routes import finalize_all_expired_attempts
+
+    finalize_all_expired_attempts()
+    subject_id = positive_int("subject_id")
+    assessment_id = positive_int("assessment_id")
+
+    att_stmt = select(Attempt, Assessment).join(
+        Assessment, Assessment.id == Attempt.assessment_id
+    )
+    if subject_id is not None:
+        att_stmt = att_stmt.where(Assessment.subject_id == subject_id)
+    if assessment_id is not None:
+        att_stmt = att_stmt.where(Attempt.assessment_id == assessment_id)
+
+    att_rows = db.session.execute(att_stmt).all()
+    started_attempts = len(att_rows)
+    completed_rows = [(a, assess) for a, assess in att_rows if a.status == "completed"]
+    completed_attempts = len(completed_rows)
+    in_progress_attempts = sum(1 for a, _ in att_rows if a.status == "in_progress")
+    abandoned_attempts = sum(1 for a, _ in att_rows if a.status == "abandoned")
+    completion_rate = (
+        round((completed_attempts / started_attempts) * 100, 1)
+        if started_attempts > 0
+        else 0.0
+    )
+
+    scores = [float(a.score) for a, _ in completed_rows if a.score is not None]
+    average_score = round(sum(scores) / len(scores), 1) if scores else 0.0
+    passed_count = sum(
+        1 for a, assess in completed_rows if a.score is not None and a.score >= assess.pass_score
+    )
+    pass_rate = (
+        round((passed_count / completed_attempts) * 100, 1)
+        if completed_attempts > 0
+        else 0.0
+    )
+
+    buckets = [
+        ("0 - 20", 0.0, 20.0, False),
+        ("20 - 40", 20.0, 40.0, False),
+        ("40 - 60", 40.0, 60.0, False),
+        ("60 - 80", 60.0, 80.0, False),
+        ("80 - 100", 80.0, 100.0, True),
+    ]
+    score_distribution = []
+    for label, low, high, inclusive_top in buckets:
+        if inclusive_top:
+            cnt = sum(1 for s in scores if low <= s <= high)
+        else:
+            cnt = sum(1 for s in scores if low <= s < high)
+        pct = round((cnt / len(scores)) * 100, 1) if scores else 0.0
+        score_distribution.append({"label": label, "count": cnt, "percentage": pct})
+
+    q_stmt = select(Question)
+    if subject_id is not None:
+        q_stmt = q_stmt.where(Question.subject_id == subject_id)
+    all_questions = db.session.scalars(q_stmt).all()
+    q_ids_scope = {q.id for q in all_questions}
+    total_questions = len(all_questions)
+    active_questions = sum(1 for q in all_questions if q.is_active)
+    inactive_questions = total_questions - active_questions
+
+    used_in_assessments = 0
+    if q_ids_scope:
+        aq_qids = db.session.scalars(
+            select(AssessmentQuestion.question_id)
+            .where(AssessmentQuestion.question_id.in_(q_ids_scope))
+            .distinct()
+        ).all()
+        used_in_assessments = len(aq_qids)
+
+    ans_stmt = (
+        select(AttemptAnswer, Question, Subject)
+        .join(Attempt, Attempt.id == AttemptAnswer.attempt_id)
+        .join(Assessment, Assessment.id == Attempt.assessment_id)
+        .join(Question, Question.id == AttemptAnswer.question_id)
+        .join(Subject, Subject.id == Question.subject_id)
+        .where(AttemptAnswer.is_correct.is_not(None))
+    )
+    if subject_id is not None:
+        ans_stmt = ans_stmt.where(Question.subject_id == subject_id)
+    if assessment_id is not None:
+        ans_stmt = ans_stmt.where(Attempt.assessment_id == assessment_id)
+
+    ans_rows = db.session.execute(ans_stmt).all()
+    answered_qids = {q.id for _, q, _ in ans_rows}
+    q_stats = {}
+    t_stats = {}
+
+    for ans, q, subj in ans_rows:
+        qs = q_stats.setdefault(
+            q.id,
+            {
+                "id": q.id,
+                "content": q.content,
+                "topic": q.topic or "Chưa phân loại",
+                "subject_id": subj.id,
+                "subject_name": subj.name,
+                "difficulty": float(q.difficulty),
+                "answer_count": 0,
+                "correct_count": 0,
+                "wrong_count": 0,
+            },
+        )
+        qs["answer_count"] += 1
+        if ans.is_correct:
+            qs["correct_count"] += 1
+        else:
+            qs["wrong_count"] += 1
+
+        topic_label = (q.topic or "").strip() or "Chưa phân loại"
+        t_key = (subj.id, topic_label)
+        ts = t_stats.setdefault(
+            t_key,
+            {
+                "subject_id": subj.id,
+                "subject_name": subj.name,
+                "topic": topic_label,
+                "answer_count": 0,
+                "correct_count": 0,
+                "wrong_count": 0,
+                "question_ids": set(),
+            },
+        )
+        ts["answer_count"] += 1
+        ts["question_ids"].add(q.id)
+        if ans.is_correct:
+            ts["correct_count"] += 1
+        else:
+            ts["wrong_count"] += 1
+
+    hardest_questions = []
+    for qs in q_stats.values():
+        wrong_rate = (
+            round((qs["wrong_count"] / qs["answer_count"]) * 100, 1)
+            if qs["answer_count"] > 0
+            else 0.0
+        )
+        hardest_questions.append({**qs, "wrong_rate": wrong_rate})
+    hardest_questions.sort(key=lambda item: (-item["wrong_rate"], -item["answer_count"], item["id"]))
+    hardest_questions = hardest_questions[:15]
+
+    hardest_topics = []
+    for ts in t_stats.values():
+        wrong_rate = (
+            round((ts["wrong_count"] / ts["answer_count"]) * 100, 1)
+            if ts["answer_count"] > 0
+            else 0.0
+        )
+        hardest_topics.append(
+            {
+                "subject_id": ts["subject_id"],
+                "subject_name": ts["subject_name"],
+                "topic": ts["topic"],
+                "question_count": len(ts["question_ids"]),
+                "answer_count": ts["answer_count"],
+                "correct_count": ts["correct_count"],
+                "wrong_count": ts["wrong_count"],
+                "wrong_rate": wrong_rate,
+            }
+        )
+    hardest_topics.sort(key=lambda item: (-item["wrong_rate"], -item["answer_count"], item["topic"]))
+    hardest_topics = hardest_topics[:15]
+
+    diff_buckets = {"easy": 0, "medium": 0, "hard": 0}
+    for q in all_questions:
+        d = float(q.difficulty)
+        if d <= 3.5:
+            diff_buckets["easy"] += 1
+        elif d <= 7.0:
+            diff_buckets["medium"] += 1
+        else:
+            diff_buckets["hard"] += 1
+
+    return success_response(
+        {
+            "summary": {
+                "started_attempts": started_attempts,
+                "completed_attempts": completed_attempts,
+                "in_progress_attempts": in_progress_attempts,
+                "abandoned_attempts": abandoned_attempts,
+                "completion_rate": completion_rate,
+                "average_score": average_score,
+                "pass_rate": pass_rate,
+            },
+            "score_distribution": score_distribution,
+            "question_bank": {
+                "total_questions": total_questions,
+                "active_questions": active_questions,
+                "inactive_questions": inactive_questions,
+                "used_in_assessments": used_in_assessments,
+                "answered_questions": len(answered_qids),
+                "unused_questions": max(0, total_questions - len(answered_qids)),
+                "by_difficulty": diff_buckets,
+            },
+            "hardest_questions": hardest_questions,
+            "hardest_topics": hardest_topics,
+        }
+    )
