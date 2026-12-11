@@ -15,3 +15,4 @@ legacy/*.xlsx
 .local-pg/
 *.log
 .local-backups/
+fontawesome-free
