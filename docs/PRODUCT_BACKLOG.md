@@ -4,7 +4,7 @@ Project: **VISE (Adaptive Exam and Learn)** · Nhóm 18
 Nguồn tham chiếu:
 - Kế hoạch dự án: [172880 - Agile_Project_Plan - Nhóm 18.xlsx](172880%20-%20Agile_Project_Plan%20-%20Nh%C3%B3m%2018.xlsx) (WBS `1.1` → `3.8`)
 - Bài toán nghiệp vụ & Tầm nhìn sản phẩm: [01_BUSINESS_PROBLEM.md](requirements/01_BUSINESS_PROBLEM.md)
-- Danh mục 25 User Stories (`US-01`..`US-25`) & 8 Functions (`F-01`..`F-08`) trên nhánh `origin/feature/requirements-traceability`
+- Danh mục [25 User Stories (`US-01`..`US-25`)](requirements/02_USER_STORIES.md), [8 Functions & 22 Use Cases (`F-01`..`F-08`)](requirements/05_FUNCTIONS_AND_USE_CASES.md) và [Ma trận truy vết AC–Test](requirements/06_AC_TEST_TRACEABILITY.md) trên `main`
 
 ---
 
