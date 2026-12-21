@@ -1,22 +1,37 @@
 from datetime import timedelta, timezone
 
-from flask import Blueprint, g, redirect, render_template, request, session, url_for
+from flask import Blueprint, g, redirect, render_template, request, send_from_directory, session, url_for
 from sqlalchemy import delete, func, or_, select
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import selectinload
 
+from config import ROOT
 from app.common.adaptive import (
     ADAPTIVE_MARKER,
+    ASSESSMENT_LESSON_PREFIX,
+    ASSESSMENT_MATERIAL_PREFIX,
     analyze_attempt_recommendations,
     estimate_user_level,
     get_assessment_links_batch,
     get_or_create_adaptive_assessment,
+    is_usable_question,
     level_tier_label,
     select_next_adaptive_question,
     update_adaptive_level,
 )
 from app.common.decorators import login_required
 from app.common.difficulty import parse_difficulty
-from app.common.material_storage import StorageError, create_pdf_url, legacy_pdf_url, private_response
+from app.common.material_storage import (
+    StorageError,
+    append_download_param,
+    create_pdf_url,
+    inspect_material_source,
+    legacy_pdf_url,
+    local_pdf_exists,
+    local_pdf_relpath,
+    private_response,
+    safe_pdf_filename,
+)
 from app.common.model_registry import get_model
 from app.common.pagination import get_page_args, pagination_data
 from app.common.responses import error_response, success_response
