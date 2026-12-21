@@ -42,6 +42,7 @@ def create_app(test_config=None):
     from app.admin.routes import admin_bp
     from app.subject_routes import subjects_bp
     from app.admin.read_routes import admin_read_bp
+    from app.notebook import notebook_bp, backfill_mistakes_command
     from app.seed.import_excel import seed_command, import_command
     from app.seed.import_database_excel import import_db_command, clean_db_command
 
@@ -71,10 +72,12 @@ def create_app(test_config=None):
     app.register_blueprint(auth_bp)
     app.register_blueprint(library_bp)
     app.register_blueprint(admin_bp)
+    app.register_blueprint(notebook_bp)
     app.cli.add_command(seed_command)
     app.cli.add_command(import_command)
     app.cli.add_command(import_db_command)
     app.cli.add_command(clean_db_command)
+    app.cli.add_command(backfill_mistakes_command)
 
     @app.get("/")
     def home_page():

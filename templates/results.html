@@ -421,6 +421,9 @@
             <a href="{{ url_for('library.quiz_page', id=assessment.id, retake=1) }}" class="btn btn-primary">Làm lại bài thi</a>
           {% endif %}
         {% endif %}
+        {% if wrong_count > 0 and not is_staff_view %}
+          <a href="{{ url_for('notebook.mistakes_page', attempt_id=attempt.id) }}" class="btn btn-primary">Mở câu sai trong Sổ tay</a>
+        {% endif %}
         <a href="{{ url_for('library.history_page') }}" class="btn btn-secondary">Xem lịch sử làm bài</a>
         <a href="{{ url_for('library.learner_page') }}" class="btn btn-secondary">Quay lại kho học tập</a>
       </div>

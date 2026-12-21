@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <title>Phiên ôn tập khắc phục | VISE</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto+Slab:wght@600;700&family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='asset/notebook.css') }}">
+  <script>
+    window.MathJax = {
+      tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$']] },
+      svg: { fontCache: 'global' }
+    };
+  </script>
+  <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+</head>
+<body class="nb-page">
+  <header class="nb-header">
+    <div class="nb-header-inner">
+      <a class="nb-brand" href="{{ url_for('notebook.mistakes_page') }}">VISE · Ôn tập khắc phục</a>
+      <nav class="nb-nav" aria-label="Điều hướng">
+        <a href="{{ url_for('notebook.mistakes_page') }}">Quay về Sổ tay</a>
+        <a href="{{ url_for('library.learner_page') }}">Kho học tập</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="nb-main">
+    <div class="nb-runner-wrap">
+      <div id="runner-alert" class="nb-alert nb-alert-error" hidden></div>
+
+      <section class="nb-panel" id="runner-card">
+        <div class="nb-runner-progress">
+          <span id="r-counter">Đang tải phiên…</span>
+          <span id="r-level" class="nb-badge">Mức: —</span>
+        </div>
+        <div class="nb-progress-track" style="margin-bottom:14px;">
+          <div class="nb-progress-fill" id="r-progress-fill" style="width:0%"></div>
+        </div>
+
+        <div class="nb-badges" id="r-badges"></div>
+        <h2 id="r-question-content" style="font-size:18px;margin:10px 0 14px;overflow-wrap:anywhere;"></h2>
+
+        <div id="r-options" class="nb-options"></div>
+
+        <div id="r-feedback" hidden>
+          <div id="r-feedback-banner" class="nb-alert"></div>
+          <div id="r-explanation" class="nb-explanation" hidden></div>
+        </div>
+
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-top:16px;">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="nb-btn nb-btn-sm" id="r-btn-finish-early">Kết thúc sớm</button>
+            <button type="button" class="nb-btn nb-btn-sm nb-btn-danger" id="r-btn-abandon">Bỏ dở phiên</button>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="nb-btn nb-btn-primary" id="r-btn-check" disabled>Kiểm tra</button>
+            <button type="button" class="nb-btn nb-btn-primary" id="r-btn-next" hidden>Tiếp theo</button>
+            <button type="button" class="nb-btn nb-btn-primary" id="r-btn-results" hidden>Xem kết quả</button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    window.remediationConfig = { sessionId: {{ session_id|tojson }} };
+  </script>
+  <script src="{{ url_for('static', filename='js/remediation.js') }}" defer></script>
+</body>
+</html>

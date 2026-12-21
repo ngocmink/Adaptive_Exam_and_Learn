@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <title>Kết quả ôn tập khắc phục | VISE</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto+Slab:wght@600;700&family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='asset/notebook.css') }}">
+  <script>
+    window.MathJax = {
+      tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$']] },
+      svg: { fontCache: 'global' }
+    };
+  </script>
+  <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+</head>
+<body class="nb-page">
+  <header class="nb-header">
+    <div class="nb-header-inner">
+      <a class="nb-brand" href="{{ url_for('notebook.mistakes_page') }}">VISE · Kết quả ôn tập</a>
+      <nav class="nb-nav" aria-label="Điều hướng">
+        <a href="{{ url_for('notebook.mistakes_page') }}">Sổ tay lỗi sai</a>
+        <a href="{{ url_for('library.practice_page') }}">Luyện thích ứng</a>
+        <a href="{{ url_for('library.history_page') }}">Lịch sử</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="nb-main">
+    <div class="nb-runner-wrap">
+      <div id="res-alert" class="nb-alert nb-alert-warn" hidden></div>
+
+      <section class="nb-panel" id="res-summary" hidden>
+        <h1 style="font-family:'Roboto Slab',serif;margin:0 0 6px;color:var(--nb-accent);">Kết quả phiên ôn tập</h1>
+        <p class="nb-subtitle" id="res-meta" style="margin-bottom:16px;"></p>
+
+        <div class="nb-kpi-grid" style="margin-bottom:14px;">
+          <div class="nb-kpi-card">
+            <div class="nb-kpi-label">Tỷ lệ đúng (phiên này)</div>
+            <div class="nb-kpi-value" id="res-acc">0%</div>
+          </div>
+          <div class="nb-kpi-card is-success">
+            <div class="nb-kpi-label">Đúng / Sai / Chưa làm</div>
+            <div class="nb-kpi-value" style="font-size:20px;" id="res-counts">0 / 0 / 0</div>
+          </div>
+          <div class="nb-kpi-card is-success">
+            <div class="nb-kpi-label">Vừa thành thạo</div>
+            <div class="nb-kpi-value" id="res-newly-mastered">0</div>
+          </div>
+          <div class="nb-kpi-card is-warning">
+            <div class="nb-kpi-label">Còn cần ôn (trong phiên)</div>
+            <div class="nb-kpi-value" id="res-still-review">0</div>
+          </div>
+        </div>
+
+        <div id="res-source-summary" style="font-size:13.5px;color:var(--nb-muted);margin-bottom:14px;"></div>
+
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <a class="nb-btn nb-btn-primary" href="{{ url_for('notebook.mistakes_page') }}">Quay về Sổ tay lỗi sai</a>
+          <a class="nb-btn" href="{{ url_for('library.practice_page') }}">Luyện thích ứng tổng hợp</a>
+        </div>
+      </section>
+
+      <section id="res-items" class="nb-list" aria-label="Chi tiết từng câu trong phiên"></section>
+    </div>
+  </main>
+
+  <script>
+    window.remediationResultsConfig = { sessionId: {{ session_id|tojson }} };
+  </script>
+  <script src="{{ url_for('static', filename='js/remediation.js') }}" defer></script>
+</body>
+</html>

@@ -149,9 +149,25 @@ def import_legacy(directory, include_users=False):
 def reset_sequences():
     # Imports use generated IDs, so no reset is normally needed. This supports a
     # one-off maintenance command after an explicit-ID migration, with table locks.
+    # Skip tables without a PostgreSQL serial/identity sequence (e.g. composite-PK tables).
+    preparer = db.engine.dialect.identifier_preparer
     for table in sorted(db.metadata.tables.values(), key=lambda item: item.name):
-        db.session.execute(text(f'LOCK TABLE "{table.name}" IN ACCESS EXCLUSIVE MODE'))
-        db.session.execute(text(f"SELECT setval(pg_get_serial_sequence(:table_name, 'id'), COALESCE(MAX(id), 0) + 1, false) FROM \"{table.name}\""), {'table_name': table.name})
+        if "id" not in table.c:
+            continue
+        seq_name = db.session.scalar(
+            text("SELECT pg_get_serial_sequence(:table_name, :col_name)"),
+            {"table_name": table.name, "col_name": "id"},
+        )
+        if not seq_name:
+            continue
+        quoted_table = preparer.quote(table.name)
+        db.session.execute(text(f"LOCK TABLE {quoted_table} IN ACCESS EXCLUSIVE MODE"))
+        db.session.execute(
+            text(
+                f"SELECT setval(:seq_name, COALESCE(MAX(id), 0) + 1, false) FROM {quoted_table}"
+            ),
+            {"seq_name": seq_name},
+        )
 
 @click.command('seed')
 @with_appcontext
