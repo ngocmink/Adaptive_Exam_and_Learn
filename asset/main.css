@@ -1,6 +1,6 @@
 /* ==========================================================================
-   VISE Login Page — Static, high-contrast EdTech card built on design-system.css
-   Preserves all legacy Login100 selectors used by templates/login.html & js/main.js
+   VISE Login Page — Great Walstead Color-Blocked Deep Royal Navy Canvas
+   Static: no tilt, no pulse animations. Preserves all Login100 selectors.
    ========================================================================== */
 
 * {
@@ -11,66 +11,52 @@
 
 body, html {
   height: 100%;
-  font-family: var(--ds-font-sans, "Be Vietnam Pro", "Inter", system-ui, sans-serif);
-  color: var(--ds-color-text, #1b2333);
-  background: var(--ds-color-bg, #f5f7fb);
+  font-family: var(--ds-font-sans, "Be Vietnam Pro", system-ui, sans-serif);
+  color: var(--ds-navy-800, #1a3667);
+  background: var(--ds-navy-800, #1a3667);
 }
 
 a {
   font-family: inherit;
-  font-size: 14px;
+  font-size: 13px;
   line-height: 1.6;
   color: var(--ds-navy-800, #1a3667);
-  font-weight: 600;
+  font-weight: 700;
   text-decoration: none;
-  transition: color 0.12s ease;
+  transition: color 0.14s ease;
 }
 
 a:hover {
+  color: var(--ds-pink-600, #d41f6c);
   text-decoration: underline;
-  color: var(--ds-navy-950, #0e1f3d);
-}
-
-a:focus-visible {
-  outline: none;
-  box-shadow: var(--ds-focus-ring, 0 0 0 3px rgba(26, 54, 103, 0.22));
-  border-radius: 4px;
 }
 
 p {
   font-family: inherit;
   font-size: 14px;
   line-height: 1.6;
-  color: var(--ds-color-text-muted, #4a5568);
+  color: var(--ds-color-text-muted, #314a76);
   margin: 0;
-}
-
-ul, li {
-  margin: 0;
-  list-style-type: none;
 }
 
 button {
   border: none;
   background: transparent;
   font-family: inherit;
-}
-
-button:hover {
   cursor: pointer;
 }
 
 .txt1 {
-  font-size: 13.5px;
-  line-height: 1.5;
-  color: var(--ds-color-text-muted, #4a5568);
+  font-size: 13px;
+  color: var(--ds-color-text-muted, #314a76);
 }
 
 .txt2 {
-  font-size: 13.5px;
-  line-height: 1.5;
-  color: var(--ds-navy-800, #1a3667);
-  font-weight: 600;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ds-pink-600, #d41f6c);
 }
 
 .limiter {
@@ -85,31 +71,37 @@ button:hover {
   flex-wrap: wrap;
   justify-content: center;
   align-items: center;
-  padding: 24px 16px;
-  background: var(--ds-color-bg, #f5f7fb);
+  padding: 28px 16px;
+  background-color: #1a3667;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 320' preserveAspectRatio='none'%3E%3Cpath fill='%2325406f' d='M0,224 C320,140 680,290 1080,192 C1260,148 1380,180 1440,208 L1440,320 L0,320 Z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: bottom center;
+  background-size: 100% 42%;
 }
 
 .wrap-login100 {
-  width: 880px;
+  width: 900px;
   max-width: 100%;
-  background: var(--ds-color-surface, #ffffff);
-  border: 1px solid var(--ds-color-border, #e1e6ef);
-  border-radius: 20px;
-  box-shadow: var(--ds-shadow-md, 0 4px 14px rgba(19, 40, 77, 0.08));
+  background: #ffffff;
+  border: 3px solid #ffffff;
+  border-top: 7px solid #ed2d7e;
+  border-radius: 26px;
+  box-shadow: 0 22px 54px rgba(10, 22, 46, 0.35);
   overflow: hidden;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 32px;
-  padding: 56px 64px;
+  gap: 36px;
+  padding: 52px 60px;
 }
 
 .login100-pic {
-  width: 300px;
-  background: var(--ds-color-surface-muted, #eff3fa);
-  border-radius: 16px;
-  padding: 28px;
+  width: 310px;
+  background: #eff3fa;
+  border: 2px dashed #bcc7da;
+  border-radius: 22px;
+  padding: 30px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -121,29 +113,47 @@ button:hover {
 }
 
 .login100-form {
-  flex: 1 1 310px;
-  max-width: 380px;
+  flex: 1 1 320px;
+  max-width: 390px;
 }
 
 .login100-form-title {
-  font-size: 26px;
-  font-weight: 700;
-  color: var(--ds-navy-900, #13284d);
-  line-height: 1.25;
+  position: relative;
+  font-family: var(--ds-font-display, "Nunito", sans-serif);
+  font-size: 32px;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: -0.02em;
+  color: #1a3667;
+  line-height: 1.15;
   text-align: left;
   width: 100%;
   display: block;
-  padding-bottom: 28px;
+  padding-bottom: 18px;
+  margin-bottom: 24px;
 }
 
 .login100-form-title::before {
   content: "VISE · HỆ THỐNG HỌC TẬP THÍCH ỨNG";
   display: block;
-  font-size: 11.5px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  color: var(--ds-accent-600, #c81d67);
+  font-family: var(--ds-font-sans, "Be Vietnam Pro", sans-serif);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.24em;
+  color: #ed2d7e;
   margin-bottom: 8px;
+}
+
+.login100-form-title::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 150px;
+  height: 9px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='10' viewBox='0 0 120 10'%3E%3Cpath d='M0 5 Q 15 1, 30 5 T 60 5 T 90 5 T 120 5' fill='none' stroke='%23ed2d7e' stroke-width='2.8' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat: repeat-x;
+  background-size: 90px 9px;
 }
 
 .wrap-input100 {
@@ -156,30 +166,32 @@ button:hover {
 .input100 {
   font-family: inherit;
   font-size: 15px;
+  font-weight: 500;
   line-height: 1.5;
-  color: var(--ds-color-text, #1b2333);
+  color: #1a3667;
   display: block;
   width: 100%;
-  background: var(--ds-color-surface, #ffffff);
-  border: 1px solid var(--ds-color-border-strong, #c9d2e0);
-  height: 48px;
-  border-radius: 10px;
-  padding: 0 18px 0 44px;
-  transition: border-color 0.12s ease, box-shadow 0.12s ease;
+  background: #eff3fa;
+  border: 2px solid #bcc7da;
+  height: 50px;
+  border-radius: 9999px;
+  padding: 0 20px 0 52px;
+  transition: border-color 0.14s ease, background-color 0.14s ease;
 }
 
 .input100::placeholder {
-  color: var(--ds-color-text-subtle, #66707f);
+  color: #52688f;
 }
 
 .input100:hover {
-  border-color: var(--ds-navy-600, #3a5585);
+  border-color: #1a3667;
 }
 
 .input100:focus {
   outline: none;
-  border-color: var(--ds-navy-800, #1a3667) !important;
-  box-shadow: var(--ds-focus-ring, 0 0 0 3px rgba(26, 54, 103, 0.22));
+  background: #ffffff;
+  border-color: #ed2d7e !important;
+  box-shadow: 0 0 0 3px rgba(237, 45, 126, 0.22);
 }
 
 .focus-input100 {
@@ -187,72 +199,79 @@ button:hover {
 }
 
 .symbol-input100 {
-  font-size: 15px;
+  font-size: 14px;
   display: flex;
   align-items: center;
+  justify-content: center;
   position: absolute;
-  bottom: 0;
-  left: 0;
-  height: 48px;
-  padding-left: 16px;
+  top: 8px;
+  left: 9px;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #ed2d7e;
   pointer-events: none;
-  color: var(--ds-color-text-subtle, #66707f);
+  color: #ffffff !important;
+  z-index: 3;
+}
+
+.symbol-input100 i {
+  color: #ffffff !important;
 }
 
 .input100:focus ~ .symbol-input100 {
-  color: var(--ds-navy-800, #1a3667);
+  background: #1a3667;
+  color: #ffffff !important;
 }
 
 #notice:not(:empty) {
   margin: 8px 0 4px;
-  padding: 10px 12px;
-  border-radius: 8px;
-  background: var(--ds-color-danger-soft, #fdecea);
-  border: 1px solid var(--ds-color-danger-border, #f4b8b2);
-  color: var(--ds-color-danger, #b42318);
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: #fdebec;
+  border: 2px solid #f3b5b8;
+  color: #c0262d;
   font-size: 13.5px;
-  font-weight: 500;
+  font-weight: 600;
 }
 
 .container-login100-form-btn {
   width: 100%;
   display: flex;
   justify-content: center;
-  padding-top: 12px;
+  padding-top: 14px;
 }
 
 .login100-form-btn {
-  font-size: 15px;
-  font-weight: 600;
-  line-height: 1.4;
+  font-size: 12.5px;
+  font-weight: 800;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
   color: #ffffff;
   width: 100%;
-  height: 48px;
-  border-radius: 10px;
-  background: var(--ds-navy-800, #1a3667);
+  height: 50px;
+  border-radius: 9999px;
+  background: #ed2d7e;
+  border: 2px solid #ed2d7e;
   display: flex;
   justify-content: center;
   align-items: center;
   padding: 0 24px;
-  transition: background-color 0.12s ease;
+  transition: background-color 0.14s ease, border-color 0.14s ease;
 }
 
 .login100-form-btn:hover {
-  background: var(--ds-navy-900, #13284d);
-}
-
-.login100-form-btn:focus-visible {
-  outline: none;
-  box-shadow: var(--ds-focus-ring, 0 0 0 3px rgba(26, 54, 103, 0.22));
+  background: #1a3667;
+  border-color: #1a3667;
 }
 
 .p-t-136 {
-  padding-top: 28px !important;
+  padding-top: 24px !important;
 }
 
 @media (max-width: 820px) {
   .wrap-login100 {
-    padding: 36px 28px;
+    padding: 36px 26px;
     justify-content: center;
   }
   .login100-pic {
@@ -274,16 +293,16 @@ button:hover {
   position: absolute;
   max-width: 72%;
   background-color: #ffffff;
-  border: 1px solid var(--ds-color-danger, #b42318);
-  border-radius: 8px;
-  padding: 4px 26px 4px 10px;
+  border: 2px solid #c0262d;
+  border-radius: 999px;
+  padding: 4px 26px 4px 12px;
   top: 50%;
   margin-top: -13px;
   right: 8px;
   pointer-events: none;
-  color: var(--ds-color-danger, #b42318);
+  color: #c0262d;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 700;
   line-height: 1.4;
   visibility: hidden;
   opacity: 0;
@@ -294,11 +313,11 @@ button:hover {
   font-family: FontAwesome;
   display: block;
   position: absolute;
-  color: var(--ds-color-danger, #b42318);
+  color: #c0262d;
   font-size: 15px;
   top: 50%;
   margin-top: -8px;
-  right: 13px;
+  right: 14px;
 }
 
 .alert-validate:hover::before {

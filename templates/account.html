@@ -21,29 +21,32 @@
   {% with active_nav='account' %}{% include "partials/_learner_appbar.html" %}{% endwith %}
 
   <main id="main-content">
+    <!-- Full-Bleed Deep Royal Navy Hero (Great Walstead Style) -->
     <section class="learner-hero">
       <div class="ds-container learner-hero-grid">
         <div class="learner-hero-copy">
-          <span class="ds-eyebrow">Không gian học tập cá nhân hóa</span>
-          <h1 class="learner-hero-title">Lộ trình học tối ưu cho <span>{{ user.full_name }}</span></h1>
+          <span class="learner-hero-eyebrow">★ Không gian học tập thích ứng</span>
+          <h1 class="learner-hero-title gw-wave">
+            Lộ trình học tối ưu
+            <span>{{ user.full_name }}</span>
+          </h1>
           <p class="learner-hero-desc">
-            Ôn tập tài liệu lý thuyết, kiểm tra năng lực theo chủ đề và luyện tập thích ứng với hệ thống gợi ý bài học dựa trên kết quả thực tế của bạn.
+            Khám phá kho tài liệu chọn lọc, kiểm tra năng lực có bấm giờ và luyện tập thích ứng theo từng chủ đề để chinh phục mục tiêu học tập của bạn.
           </p>
           <div class="learner-hero-actions">
-            <a href="#courses" class="ds-btn ds-btn-primary">Khám phá kho học tập</a>
-            <a href="{{ url_for('library.practice_page') }}" class="ds-btn ds-btn-accent">🎯 Luyện tập thích ứng</a>
-            <a href="{{ url_for('library.history_page') }}" class="ds-btn ds-btn-secondary">Xem lịch sử &amp; thống kê</a>
+            <a href="#courses" class="ds-btn ds-btn-accent">Khám phá kho học tập</a>
+            <a href="{{ url_for('library.practice_page') }}" class="ds-btn ds-btn-outline-white">🎯 Luyện tập thích ứng</a>
           </div>
         </div>
 
         <aside class="learner-overview-card" aria-label="Tổng quan tiến độ học tập">
           <div class="learner-overview-head">
-            <span class="learner-overview-title">Tiến độ làm bài của bạn</span>
-            <a href="{{ url_for('library.history_page') }}" class="ds-badge ds-badge-primary" style="text-decoration:none;">Chi tiết →</a>
+            <span class="learner-overview-title">Tiến độ làm bài</span>
+            <a href="{{ url_for('library.history_page') }}" class="ds-badge ds-badge-teal" style="text-decoration:none;">Thống kê →</a>
           </div>
           <div class="learner-mini-kpis" id="account-kpi-strip" aria-busy="true">
             <div class="learner-mini-kpi">
-              <div class="learner-mini-kpi-label">Đã hoàn thành</div>
+              <div class="learner-mini-kpi-label">Hoàn thành</div>
               <div class="learner-mini-kpi-val" id="acc-kpi-completed">--</div>
             </div>
             <div class="learner-mini-kpi">
@@ -63,21 +66,27 @@
             <div id="acc-chart-skeleton" class="ds-skeleton" style="width:100%;height:100%;"></div>
             <canvas id="account-progress-chart" aria-label="Biểu đồ điểm số các lần làm bài gần đây" style="display:none;"></canvas>
             <div id="acc-chart-empty" class="learner-mini-chart-empty" style="display:none;">
-              <span>Bạn chưa có bài thi hoàn thành để hiển thị biểu đồ tiến độ.</span>
-              <button type="button" id="acc-start-first-quiz" class="ds-btn ds-btn-soft ds-btn-sm">Chọn đề ngay</button>
+              <span>Chưa có bài thi hoàn thành để hiển thị biểu đồ tiến độ.</span>
+              <button type="button" id="acc-start-first-quiz" class="ds-btn ds-btn-secondary ds-btn-sm">Chọn đề ngay</button>
             </div>
           </div>
         </aside>
       </div>
     </section>
 
-    <section class="learner-section" id="courses" aria-labelledby="course-title">
+    <!-- Organic Curved Navy -> White Transition -->
+    <div class="gw-curve-bottom" style="background:#ffffff;" aria-hidden="true">
+      <svg viewBox="0 0 1440 54" preserveAspectRatio="none">
+        <path fill="#1a3667" d="M0,0 L1440,0 L1440,16 C1180,56 860,6 540,34 C290,54 120,24 0,38 Z"></path>
+      </svg>
+    </div>
+
+    <!-- Learner Library Section -->
+    <section class="learner-section learner-section-white" id="courses" aria-labelledby="course-title">
       <div class="ds-container">
-        <div class="learner-section-head">
-          <div>
-            <span class="ds-eyebrow">Thư viện học liệu &amp; đánh giá</span>
-            <h2 class="ds-page-title" id="course-title">Kho học tập của bạn</h2>
-          </div>
+        <div class="learner-section-center-head">
+          <span class="ds-eyebrow">Thư viện học liệu &amp; đánh giá</span>
+          <h2 class="ds-page-title gw-wave gw-wave-center" id="course-title">Kho học tập của bạn</h2>
         </div>
 
         <div class="learner-library-shell">
@@ -90,7 +99,9 @@
             </div>
 
             <div class="learner-search-wrapper">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+              <span class="learner-search-badge" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+              </span>
               <input type="search" id="content-search" class="ds-input learner-search-input" placeholder="Tìm kiếm tài liệu, đề thi..." aria-label="Tìm kiếm nội dung">
             </div>
 
@@ -126,41 +137,53 @@
       </div>
     </section>
 
-    <section class="learner-section" id="roadmap" aria-labelledby="roadmap-title" style="padding-top:0;">
-      <div class="ds-container">
-        <div class="learner-section-head" id="method">
-          <div>
-            <span class="ds-eyebrow">Phương pháp học tập</span>
-            <h2 class="ds-card-title" id="roadmap-title">Ba bước làm chủ kiến thức trên VISE</h2>
-          </div>
+    <!-- Organic Curved White -> Vibrant Pink Transition -->
+    <div class="gw-curve-bottom" style="background:#ffffff;" aria-hidden="true">
+      <svg viewBox="0 0 1440 54" preserveAspectRatio="none">
+        <path fill="#ed2d7e" d="M0,36 C280,2 620,54 980,18 C1200,-4 1340,22 1440,30 L1440,54 L0,54 Z"></path>
+      </svg>
+    </div>
+
+    <!-- Full-Bleed Vibrant Pink Storytelling Band (Great Walstead Signature) -->
+    <section class="gw-pink-band" id="roadmap" aria-labelledby="roadmap-title">
+      <div class="ds-container" id="method">
+        <div class="learner-section-center-head">
+          <span class="ds-eyebrow">Phương pháp học tập</span>
+          <h2 class="ds-page-title gw-wave gw-wave-center gw-wave-white" id="roadmap-title">Ba bước làm chủ kiến thức</h2>
         </div>
         <div class="learner-pillars" id="about">
           <article class="learner-pillar">
-            <span class="learner-pillar-num">01</span>
+            <span class="learner-pillar-num">Bước 01</span>
             <h3>Đọc hiểu tài liệu cốt lõi</h3>
             <p>Mỗi bài học đi kèm tài liệu PDF chọn lọc theo mức độ khó từ cơ bản đến nâng cao để nắm chắc định nghĩa và công thức.</p>
           </article>
           <article class="learner-pillar">
-            <span class="learner-pillar-num">02</span>
+            <span class="learner-pillar-num">Bước 02</span>
             <h3>Kiểm tra &amp; lưu tự động</h3>
             <p>Làm đề ôn tập có bấm giờ, tự động lưu đáp án theo thời gian thực và xem lời giải chi tiết ngay sau khi nộp bài.</p>
           </article>
           <article class="learner-pillar">
-            <span class="learner-pillar-num">03</span>
-            <h3>Luyện tập thích ứng thông minh</h3>
+            <span class="learner-pillar-num">Bước 03</span>
+            <h3>Luyện tập thích ứng</h3>
             <p>Thuật toán thích ứng tự động điều chỉnh độ khó câu hỏi và gợi ý tài liệu bù đắp đúng chủ đề bạn còn yếu.</p>
           </article>
         </div>
       </div>
     </section>
 
-    <section class="learner-section" aria-labelledby="faq-title" style="padding-top:0;">
+    <!-- Organic Curved Pink -> Pale Sky Grey Transition -->
+    <div class="gw-curve-bottom" style="background:#eff3fa;" aria-hidden="true">
+      <svg viewBox="0 0 1440 54" preserveAspectRatio="none">
+        <path fill="#ed2d7e" d="M0,0 L1440,0 L1440,22 C1120,54 740,4 360,38 C180,52 60,30 0,18 Z"></path>
+      </svg>
+    </div>
+
+    <!-- FAQ Section -->
+    <section class="learner-section learner-section-grey" aria-labelledby="faq-title">
       <div class="ds-container">
-        <div class="learner-section-head">
-          <div>
-            <span class="ds-eyebrow">Giải đáp nhanh</span>
-            <h2 class="ds-card-title" id="faq-title">Câu hỏi thường gặp</h2>
-          </div>
+        <div class="learner-section-center-head">
+          <span class="ds-eyebrow">Bạn hỏi — Chúng tôi trả lời</span>
+          <h2 class="ds-page-title gw-wave gw-wave-center" id="faq-title">Câu hỏi thường gặp</h2>
         </div>
         <div class="learner-faq-list">
           <details class="learner-faq-item">
@@ -180,15 +203,21 @@
     </section>
   </main>
 
+  <!-- Organic Curved Grey -> Deep Navy Footer -->
+  <div class="gw-footer-wave" style="background:#eff3fa;" aria-hidden="true">
+    <svg viewBox="0 0 1440 54" preserveAspectRatio="none">
+      <path fill="#25406f" d="M0,26 C340,56 760,0 1140,32 C1290,44 1385,30 1440,20 L1440,54 L0,54 Z"></path>
+    </svg>
+  </div>
   <footer class="ds-footer">
     <div class="ds-container ds-footer-inner">
       <div>
-        <strong style="color:var(--ds-navy-900);">VISE — Hệ thống học tập &amp; khảo thí thích ứng</strong>
+        <div class="ds-footer-heading">VISE — Hệ thống học tập &amp; khảo thí thích ứng</div>
         <div>Hỗ trợ đánh giá năng lực chính xác và gợi ý lộ trình ôn tập cá nhân hóa.</div>
       </div>
       <div class="ds-footer-logos" aria-label="Đơn vị đồng hành">
-        <img src="{{ url_for('static', filename='images/samsung logo.svg') }}" alt="Samsung">
-        <img src="{{ url_for('static', filename='images/Logo ĐH Bách Khoa Hà Nội-HUST (1).svg') }}" alt="Đại học Bách khoa Hà Nội">
+        <span class="logo-pill"><img src="{{ url_for('static', filename='images/samsung logo.svg') }}" alt="Samsung"></span>
+        <span class="logo-pill"><img src="{{ url_for('static', filename='images/Logo ĐH Bách Khoa Hà Nội-HUST (1).svg') }}" alt="Đại học Bách khoa Hà Nội"></span>
       </div>
     </div>
   </footer>

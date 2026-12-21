@@ -1,96 +1,109 @@
 /* ==========================================================================
-   VISE Design System — shared tokens + components for learner & admin pages
+   VISE Design System — Great Walstead School Editorial Aesthetic (Static)
    --------------------------------------------------------------------------
-   Inspired by a calm, editorial school aesthetic (deep navy ink, cool grey
-   surfaces, a single warm accent) tuned for EdTech readability.
-   Everything here is STATIC by design: no transforms, no keyframe motion.
-   Only colour / border / shadow transitions are used for interaction feedback.
-   All classes are prefixed `ds-` so they never collide with legacy CSS or
-   with selectors used by JS / Pytest.
+   Visual DNA adapted from https://www.greatwalstead.co.uk/ (static version):
+   - Bold flat color-blocking: Deep Royal Navy (#1a3667 / #25406f / #314a76),
+     Vibrant Magenta-Pink (#ed2d7e), Pale Sky Grey (#eff3fa / #e8ebf0),
+     Crisp White (#ffffff), and Teal badge accent (#1fb6d4).
+   - Chunky rounded uppercase display headings ('Nunito' 900) paired with
+     static hand-drawn pink/white wavy SVG underlines.
+   - Wide-tracked uppercase category micro-labels (letter-spacing: 0.22em).
+   - Signature 2px-bordered & solid 9999px pill CTA buttons + wavy text CTAs.
+   - Organic curved SVG section dividers instead of sterile straight lines.
+   - Strictly STATIC: zero animations, zero moving elements, zero 3D transforms.
    ========================================================================== */
 
 :root {
-  /* ---- Brand palette ---------------------------------------------------- */
-  --ds-navy-950: #0e1f3d;
-  --ds-navy-900: #13284d;
-  --ds-navy-800: #1a3667;   /* primary brand ink */
-  --ds-navy-700: #25406f;
-  --ds-navy-600: #3a5585;
-  --ds-navy-100: #e3e9f4;
-  --ds-navy-50:  #f0f4fa;
+  /* ---- Great Walstead Exact Brand Palette ------------------------------- */
+  --ds-navy-950: #12264a;
+  --ds-navy-900: #162e58;
+  --ds-navy-800: #1a3667;   /* Great Walstead bg-secondary */
+  --ds-navy-700: #25406f;   /* Great Walstead bg-secondary-light */
+  --ds-navy-600: #314a76;   /* Great Walstead bg-secondary-lighter */
+  --ds-navy-100: #d1d7e1;   /* Great Walstead bg-tertiary-dark */
+  --ds-navy-50:  #eff3fa;   /* Great Walstead bg-grey */
 
-  --ds-accent-600: #c81d67; /* AA on white for text / white-on-accent */
-  --ds-accent-500: #ed2d7e; /* decorative only (bars, dots) */
-  --ds-accent-50:  #fdeef5;
+  --ds-pink-500: #ed2d7e;   /* Great Walstead bg-primary */
+  --ds-pink-600: #d41f6c;   /* darker hover / high-contrast text on light */
+  --ds-pink-700: #b8185b;
+  --ds-pink-50:  #fdeaf2;
 
-  /* ---- Semantic colours ------------------------------------------------- */
+  --ds-teal-500: #1fb6d4;
+  --ds-teal-50:  #e6f8fc;
+
+  /* ---- Semantic aliases ------------------------------------------------- */
+  --ds-accent-500: var(--ds-pink-500);
+  --ds-accent-600: var(--ds-pink-600);
+  --ds-accent-50:  var(--ds-pink-50);
+
   --ds-color-primary: var(--ds-navy-800);
-  --ds-color-primary-hover: var(--ds-navy-900);
+  --ds-color-primary-hover: var(--ds-navy-950);
   --ds-color-primary-soft: var(--ds-navy-50);
-  --ds-color-primary-ring: rgba(26, 54, 103, 0.22);
+  --ds-color-primary-ring: rgba(237, 45, 126, 0.28);
 
-  --ds-color-bg: #f5f7fb;
+  --ds-color-bg: #eff3fa;
   --ds-color-surface: #ffffff;
   --ds-color-surface-muted: #eff3fa;
-  --ds-color-surface-sunken: #e8edf5;
-  --ds-color-border: #e1e6ef;
-  --ds-color-border-strong: #c9d2e0;
+  --ds-color-surface-sunken: #e8ebf0;
+  --ds-color-border: #d9e0ec;
+  --ds-color-border-strong: #bcc7da;
 
-  --ds-color-text: #1b2333;        /* 15.6:1 on white */
-  --ds-color-text-muted: #4a5568;  /* 7.4:1 */
-  --ds-color-text-subtle: #66707f; /* 4.9:1 */
+  --ds-color-text: #1a3667;        /* Great Walstead uses deep navy ink for body text! */
+  --ds-color-text-muted: #314a76;  /* secondary-lighter */
+  --ds-color-text-subtle: #52688f;
   --ds-color-text-inverse: #ffffff;
 
-  --ds-color-success: #157f4f;
-  --ds-color-success-soft: #e6f4ec;
-  --ds-color-success-border: #a9d8bf;
-  --ds-color-danger: #b42318;
-  --ds-color-danger-soft: #fdecea;
-  --ds-color-danger-border: #f4b8b2;
-  --ds-color-warning: #a15c07;
-  --ds-color-warning-soft: #fef4e2;
-  --ds-color-warning-border: #f6cf8f;
-  --ds-color-info: #1d5fa8;
-  --ds-color-info-soft: #e8f0fb;
-  --ds-color-info-border: #b5cdee;
+  --ds-color-success: #137a4b;
+  --ds-color-success-soft: #e3f5ec;
+  --ds-color-success-border: #9fd6b8;
+  --ds-color-danger: #c0262d;
+  --ds-color-danger-soft: #fdebec;
+  --ds-color-danger-border: #f3b5b8;
+  --ds-color-warning: #9e5806;
+  --ds-color-warning-soft: #fef3df;
+  --ds-color-warning-border: #f4cb85;
+  --ds-color-info: #0e7490;
+  --ds-color-info-soft: #e6f8fc;
+  --ds-color-info-border: #9ee0ee;
   --ds-color-flag: #b45309;
   --ds-color-flag-soft: #fef3c7;
   --ds-color-flag-border: #f2c26b;
 
-  /* Chart palette (read by js/chart-theme.js) */
+  /* Chart palette (Great Walstead palette) */
   --ds-chart-1: #1a3667;
   --ds-chart-2: #ed2d7e;
-  --ds-chart-3: #2b8a9e;
-  --ds-chart-4: #e0a526;
-  --ds-chart-5: #6b5bb5;
-  --ds-chart-6: #57a773;
-  --ds-chart-grid: #e8edf5;
+  --ds-chart-3: #1fb6d4;
+  --ds-chart-4: #f59e0b;
+  --ds-chart-5: #314a76;
+  --ds-chart-6: #18a96b;
+  --ds-chart-grid: #e3e8f2;
 
   /* ---- Typography ------------------------------------------------------- */
-  --ds-font-sans: "Be Vietnam Pro", "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --ds-font-display: "Nunito", "Be Vietnam Pro", system-ui, sans-serif;
+  --ds-font-sans: "Be Vietnam Pro", system-ui, -apple-system, "Segoe UI", sans-serif;
   --ds-font-reading: "Literata", Georgia, "Times New Roman", serif;
   --ds-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
-  --ds-text-xs: 0.75rem;    /* 12 */
-  --ds-text-sm: 0.875rem;   /* 14 */
-  --ds-text-base: 1rem;     /* 16 */
-  --ds-text-md: 1.0625rem;  /* 17 */
-  --ds-text-lg: 1.25rem;    /* 20 */
-  --ds-text-xl: 1.5rem;     /* 24 */
-  --ds-text-2xl: clamp(1.625rem, 1.2rem + 1.4vw, 2.125rem);
-  --ds-text-3xl: clamp(1.875rem, 1.3rem + 2vw, 2.75rem);
+  --ds-text-xs: 0.75rem;    /* 12px */
+  --ds-text-sm: 0.875rem;   /* 14px */
+  --ds-text-base: 1rem;     /* 16px */
+  --ds-text-md: 1.0625rem;  /* 17px */
+  --ds-text-lg: 1.25rem;    /* 20px */
+  --ds-text-xl: 1.5rem;     /* 24px */
+  --ds-text-2xl: clamp(1.75rem, 1.3rem + 1.5vw, 2.35rem);
+  --ds-text-3xl: clamp(2.1rem, 1.5rem + 2.3vw, 3.15rem);
 
   --ds-weight-regular: 400;
   --ds-weight-medium: 500;
   --ds-weight-semibold: 600;
   --ds-weight-bold: 700;
 
-  --ds-leading-tight: 1.25;
-  --ds-leading-snug: 1.4;
+  --ds-leading-tight: 1.15;
+  --ds-leading-snug: 1.35;
   --ds-leading-normal: 1.6;
   --ds-leading-relaxed: 1.75;
 
-  /* ---- Spacing (4px base) ---------------------------------------------- */
+  /* ---- Spacing ---------------------------------------------------------- */
   --ds-space-1: 4px;
   --ds-space-2: 8px;
   --ds-space-3: 12px;
@@ -102,28 +115,31 @@
   --ds-space-12: 48px;
   --ds-space-16: 64px;
 
-  /* ---- Radius ----------------------------------------------------------- */
+  /* ---- Radius (Flat color-blocked 12px cards + 9999px pills) ------------ */
   --ds-radius-xs: 4px;
-  --ds-radius-sm: 6px;
+  --ds-radius-sm: 8px;
   --ds-radius-md: 10px;
   --ds-radius-lg: 14px;
   --ds-radius-xl: 20px;
-  --ds-radius-pill: 999px;
+  --ds-radius-pill: 9999px;
 
-  /* ---- Elevation -------------------------------------------------------- */
-  --ds-shadow-xs: 0 1px 2px rgba(19, 40, 77, 0.06);
-  --ds-shadow-sm: 0 1px 3px rgba(19, 40, 77, 0.08), 0 1px 2px rgba(19, 40, 77, 0.04);
-  --ds-shadow-md: 0 4px 14px rgba(19, 40, 77, 0.08), 0 1px 3px rgba(19, 40, 77, 0.05);
-  --ds-shadow-lg: 0 14px 36px rgba(19, 40, 77, 0.14), 0 2px 6px rgba(19, 40, 77, 0.06);
+  /* ---- Elevation (Flat tactile aesthetic — minimal shadow) -------------- */
+  --ds-shadow-xs: 0 2px 0 rgba(26, 54, 103, 0.06);
+  --ds-shadow-sm: 0 3px 0 rgba(26, 54, 103, 0.08);
+  --ds-shadow-md: 0 6px 18px rgba(26, 54, 103, 0.10);
+  --ds-shadow-lg: 0 16px 38px rgba(18, 38, 74, 0.18);
   --ds-focus-ring: 0 0 0 3px var(--ds-color-primary-ring);
 
   /* ---- Layout ----------------------------------------------------------- */
-  --ds-container: 1180px;
+  --ds-container: 1200px;
   --ds-reading-width: 72ch;
-  --ds-header-h: 64px;
+  --ds-header-h: 72px;
 
-  /* ---- Interaction (static: colour/shadow only) ------------------------- */
-  --ds-transition: color 0.12s ease, background-color 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease;
+  /* ---- Static Wavy SVG Motifs (Great Walstead signature, non-moving!) --- */
+  --ds-wave-pink: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='10' viewBox='0 0 120 10'%3E%3Cpath d='M0 5 Q 15 1, 30 5 T 60 5 T 90 5 T 120 5' fill='none' stroke='%23ed2d7e' stroke-width='2.8' stroke-linecap='round'/%3E%3C/svg%3E");
+  --ds-wave-white: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='10' viewBox='0 0 120 10'%3E%3Cpath d='M0 5 Q 15 1, 30 5 T 60 5 T 90 5 T 120 5' fill='none' stroke='%23ffffff' stroke-width='2.8' stroke-linecap='round'/%3E%3C/svg%3E");
+
+  --ds-transition: color 0.14s ease, background-color 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
 }
 
 /* ==========================================================================
@@ -142,13 +158,14 @@ body.ds {
 body.ds *, body.ds *::before, body.ds *::after { box-sizing: border-box; }
 :where(body.ds) h1, :where(body.ds) h2, :where(body.ds) h3, :where(body.ds) h4 {
   margin: 0;
-  color: var(--ds-navy-900);
-  font-weight: var(--ds-weight-bold);
+  font-family: var(--ds-font-display);
+  color: var(--ds-navy-800);
+  font-weight: 900;
   line-height: var(--ds-leading-tight);
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
 }
 :where(body.ds) p { margin: 0; }
-:where(body.ds) a { color: var(--ds-color-primary); }
+:where(body.ds) a { color: var(--ds-navy-800); }
 :where(body.ds) img { max-width: 100%; }
 body.ds :focus-visible { outline: none; box-shadow: var(--ds-focus-ring); border-radius: var(--ds-radius-sm); }
 :where(body.ds) button { font-family: inherit; }
@@ -159,52 +176,141 @@ body.ds :focus-visible { outline: none; box-shadow: var(--ds-focus-ring); border
 }
 .ds-skip-link {
   position: absolute; left: var(--ds-space-4); top: -100px; z-index: 1000;
-  padding: var(--ds-space-2) var(--ds-space-4); border-radius: var(--ds-radius-md);
-  background: var(--ds-navy-900); color: #fff !important; font-weight: 600; text-decoration: none;
+  padding: var(--ds-space-2) var(--ds-space-4); border-radius: var(--ds-radius-pill);
+  background: var(--ds-pink-500); color: #fff !important; font-weight: 700; text-decoration: none;
 }
 .ds-skip-link:focus { top: var(--ds-space-3); }
 
 .ds-container { width: min(var(--ds-container), 100% - 2 * var(--ds-space-5)); margin-inline: auto; }
 
 /* ==========================================================================
-   App header (learner)
+   Great Walstead Display Typography & Static Wavy Underlines
+   ========================================================================== */
+.gw-heading {
+  font-family: var(--ds-font-display);
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: -0.02em;
+  line-height: 1.08;
+}
+
+.gw-wave {
+  display: inline-block;
+  position: relative;
+  padding-bottom: 14px;
+}
+.gw-wave::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: min(180px, 100%);
+  height: 10px;
+  background-image: var(--ds-wave-pink);
+  background-repeat: repeat-x;
+  background-size: 96px 10px;
+}
+.gw-wave-center::after {
+  left: 50%;
+  margin-left: -90px;
+}
+.gw-wave-white::after {
+  background-image: var(--ds-wave-white);
+}
+
+/* Organic Curved Section Dividers (Static SVG) */
+.gw-curve-bottom {
+  display: block;
+  width: 100%;
+  height: 44px;
+  line-height: 0;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+.gw-curve-bottom svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* ==========================================================================
+   App Header (Great Walstead Deep Royal Navy Bar + Pink Accents)
    ========================================================================== */
 .ds-appbar {
   position: sticky; top: 0; z-index: 100;
-  background: rgba(255, 255, 255, 0.96);
-  border-bottom: 1px solid var(--ds-color-border);
+  background: var(--ds-navy-800);
+  color: #ffffff;
+  border-bottom: 3px solid var(--ds-navy-700);
 }
 .ds-appbar-inner {
   min-height: var(--ds-header-h);
   display: flex; align-items: center; gap: var(--ds-space-4);
-  flex-wrap: wrap; padding-block: var(--ds-space-2);
+  flex-wrap: wrap; padding-block: 10px;
 }
-.ds-brand { display: inline-flex; align-items: center; gap: var(--ds-space-2); text-decoration: none; flex-shrink: 0; }
+.ds-brand {
+  display: inline-flex; align-items: center; gap: 10px; text-decoration: none; flex-shrink: 0;
+}
 .ds-brand-mark {
-  width: 34px; height: 34px; border-radius: var(--ds-radius-md);
-  background: var(--ds-navy-800); color: #fff; display: grid; place-items: center;
-  font-weight: 800; font-size: 15px; letter-spacing: 0.02em;
+  width: 40px; height: 40px; border-radius: 50%;
+  background: var(--ds-pink-500); color: #fff; display: grid; place-items: center;
+  font-family: var(--ds-font-display); font-weight: 900; font-size: 18px;
+  border: 2px solid rgba(255, 255, 255, 0.35);
 }
-.ds-brand-name { color: var(--ds-navy-900); font-weight: 800; font-size: 18px; letter-spacing: 0.04em; }
-.ds-brand-name span { color: var(--ds-accent-600); }
-.ds-nav { display: flex; align-items: center; gap: var(--ds-space-1); flex-wrap: wrap; margin-right: auto; }
+.ds-brand-lockup {
+  display: flex; flex-direction: column; line-height: 1;
+}
+.ds-brand-script {
+  font-size: 11px; font-weight: 800; letter-spacing: 0.22em; text-transform: uppercase;
+  color: var(--ds-pink-500); margin-bottom: 2px;
+}
+.ds-brand-name {
+  font-family: var(--ds-font-display); color: #ffffff; font-weight: 900; font-size: 21px;
+  letter-spacing: 0.04em; text-transform: uppercase;
+}
+.ds-brand-name span { color: var(--ds-pink-500); }
+
+.ds-nav { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-right: auto; margin-left: var(--ds-space-3); }
 .ds-nav a {
-  padding: 8px 12px; border-radius: var(--ds-radius-pill);
-  color: var(--ds-color-text-muted); font-weight: 500; font-size: var(--ds-text-sm);
+  position: relative;
+  padding: 8px 14px; border-radius: var(--ds-radius-pill);
+  color: rgba(255, 255, 255, 0.88);
+  font-weight: 700; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase;
   text-decoration: none; transition: var(--ds-transition);
 }
-.ds-nav a:hover { color: var(--ds-navy-900); background: var(--ds-color-surface-muted); }
-.ds-nav a[aria-current="page"] { color: var(--ds-navy-900); background: var(--ds-navy-100); font-weight: 600; }
-.ds-appbar-actions { display: flex; align-items: center; gap: var(--ds-space-2); flex-wrap: wrap; }
-.ds-avatar {
-  width: 34px; height: 34px; border-radius: 50%; background: var(--ds-accent-50); color: var(--ds-accent-600);
-  display: grid; place-items: center; font-weight: 700; font-size: 14px; flex-shrink: 0;
+.ds-nav a:hover { color: #ffffff; background: rgba(255, 255, 255, 0.1); }
+.ds-nav a[aria-current="page"] {
+  color: #ffffff;
+  background: var(--ds-navy-700);
+  box-shadow: inset 0 -3px 0 var(--ds-pink-500);
 }
-.ds-user { display: inline-flex; align-items: center; gap: var(--ds-space-2); font-size: var(--ds-text-sm); color: var(--ds-color-text-muted); }
-.ds-user strong { color: var(--ds-color-text); font-weight: 600; }
+
+.ds-appbar-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.ds-avatar {
+  width: 34px; height: 34px; border-radius: 50%; background: var(--ds-pink-500); color: #ffffff;
+  display: grid; place-items: center; font-weight: 800; font-size: 14px; flex-shrink: 0;
+}
+.ds-user { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: rgba(255, 255, 255, 0.86); }
+.ds-user strong { color: #ffffff; font-weight: 700; }
+
+.ds-appbar .account-logout {
+  background: transparent;
+  color: #ffffff !important;
+  border: 2px solid var(--ds-pink-500);
+  border-radius: var(--ds-radius-pill);
+  padding: 6px 16px;
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+}
+.ds-appbar .account-logout:hover:not(:disabled) {
+  background: var(--ds-pink-500);
+  border-color: var(--ds-pink-500);
+  color: #ffffff !important;
+}
 
 @media (max-width: 760px) {
-  .ds-nav { order: 3; width: 100%; overflow-x: auto; flex-wrap: nowrap; margin-right: 0; padding-bottom: 2px; scrollbar-width: none; -ms-overflow-style: none; }
+  .ds-nav { order: 3; width: 100%; overflow-x: auto; flex-wrap: nowrap; margin: 4px 0 0; padding-bottom: 2px; scrollbar-width: none; -ms-overflow-style: none; }
   .ds-nav::-webkit-scrollbar { display: none; }
   .ds-nav a { white-space: nowrap; }
   .ds-appbar-actions { margin-left: auto; }
@@ -212,181 +318,216 @@ body.ds :focus-visible { outline: none; box-shadow: var(--ds-focus-ring); border
 }
 
 /* ==========================================================================
-   Page header
+   Page Sections & Wide-Tracked Category Labels (.h5 in Great Walstead)
    ========================================================================== */
 .ds-page { padding-block: var(--ds-space-8) var(--ds-space-16); }
 .ds-page-header { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--ds-space-4); flex-wrap: wrap; margin-bottom: var(--ds-space-6); }
-.ds-eyebrow { display: inline-block; font-size: var(--ds-text-xs); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ds-accent-600); margin-bottom: var(--ds-space-2); }
-.ds-page-title { font-size: var(--ds-text-2xl); }
-.ds-page-subtitle { margin-top: var(--ds-space-2); color: var(--ds-color-text-muted); max-width: 62ch; }
+.ds-eyebrow {
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--ds-pink-600);
+  margin-bottom: 10px;
+}
+.ds-page-title {
+  font-family: var(--ds-font-display);
+  font-size: var(--ds-text-2xl);
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: -0.02em;
+}
+.ds-page-subtitle { margin-top: var(--ds-space-3); color: var(--ds-color-text-muted); max-width: 62ch; }
 
 /* ==========================================================================
-   Buttons
+   Buttons — Great Walstead Signature 2px Pill CTAs (.c-button)
    ========================================================================== */
 .ds-btn {
-  display: inline-flex; align-items: center; justify-content: center; gap: var(--ds-space-2);
-  min-height: 40px; padding: 8px 16px;
-  border: 1px solid transparent; border-radius: var(--ds-radius-md);
-  font: var(--ds-weight-semibold) var(--ds-text-sm)/1.2 var(--ds-font-sans);
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 44px; padding: 10px 22px;
+  border: 2px solid transparent; border-radius: var(--ds-radius-pill);
+  font: 800 12px/1.2 var(--ds-font-sans);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
   text-decoration: none; cursor: pointer; white-space: nowrap;
   transition: var(--ds-transition);
 }
 .ds-btn:disabled, .ds-btn[aria-disabled="true"] { opacity: 0.5; cursor: not-allowed; }
 .ds-btn:focus-visible { box-shadow: var(--ds-focus-ring); outline: none; }
-.ds-btn-primary { background: var(--ds-color-primary); color: #fff !important; }
-.ds-btn-primary:hover:not(:disabled) { background: var(--ds-color-primary-hover); }
-.ds-btn-accent { background: var(--ds-accent-600); color: #fff !important; }
-.ds-btn-accent:hover:not(:disabled) { background: #a91656; }
-.ds-btn-secondary { background: var(--ds-color-surface); color: var(--ds-color-text) !important; border-color: var(--ds-color-border-strong); }
-.ds-btn-secondary:hover:not(:disabled) { background: var(--ds-color-surface-muted); border-color: var(--ds-navy-600); }
-.ds-btn-soft { background: var(--ds-color-primary-soft); color: var(--ds-navy-800) !important; }
-.ds-btn-soft:hover:not(:disabled) { background: var(--ds-navy-100); }
-.ds-btn-ghost { background: transparent; color: var(--ds-color-text-muted) !important; }
-.ds-btn-ghost:hover:not(:disabled) { background: var(--ds-color-surface-muted); color: var(--ds-color-text) !important; }
-.ds-btn-danger-ghost { background: transparent; color: var(--ds-color-text-muted) !important; }
-.ds-btn-danger-ghost:hover:not(:disabled) { background: var(--ds-color-danger-soft); color: var(--ds-color-danger) !important; }
-.ds-btn-sm { min-height: 32px; padding: 5px 12px; font-size: var(--ds-text-xs); border-radius: var(--ds-radius-sm); }
-.ds-btn-lg { min-height: 48px; padding: 12px 22px; font-size: var(--ds-text-base); }
+
+/* Solid Pink CTA */
+.ds-btn-accent { background: var(--ds-pink-500); border-color: var(--ds-pink-500); color: #ffffff !important; }
+.ds-btn-accent:hover:not(:disabled) { background: var(--ds-pink-700); border-color: var(--ds-pink-700); }
+
+/* Solid Deep Navy CTA (.c-button-inverted) */
+.ds-btn-primary { background: var(--ds-navy-800); border-color: var(--ds-navy-800); color: #ffffff !important; }
+.ds-btn-primary:hover:not(:disabled) { background: var(--ds-pink-500); border-color: var(--ds-pink-500); }
+
+/* Signature Pink-Outlined Pill CTA (.c-button on light) */
+.ds-btn-secondary { background: var(--ds-color-surface); color: var(--ds-navy-800) !important; border-color: var(--ds-pink-500); }
+.ds-btn-secondary:hover:not(:disabled) { background: var(--ds-pink-500); color: #ffffff !important; }
+
+/* White-Outlined Pill CTA (on Navy or Pink hero blocks) */
+.ds-btn-outline-white { background: transparent; color: #ffffff !important; border-color: #ffffff; }
+.ds-btn-outline-white:hover:not(:disabled) { background: #ffffff; color: var(--ds-navy-800) !important; }
+
+.ds-btn-soft { background: var(--ds-navy-50); border-color: var(--ds-color-border-strong); color: var(--ds-navy-800) !important; }
+.ds-btn-soft:hover:not(:disabled) { background: var(--ds-navy-800); border-color: var(--ds-navy-800); color: #ffffff !important; }
+
+.ds-btn-ghost { background: transparent; color: var(--ds-color-text-muted) !important; letter-spacing: 0.1em; }
+.ds-btn-ghost:hover:not(:disabled) { background: var(--ds-color-surface-sunken); color: var(--ds-navy-800) !important; }
+
+.ds-btn-sm { min-height: 36px; padding: 6px 15px; font-size: 11px; letter-spacing: 0.14em; }
+.ds-btn-lg { min-height: 50px; padding: 14px 28px; font-size: 12.5px; }
 .ds-btn-block { width: 100%; }
-.ds-btn-pill { border-radius: var(--ds-radius-pill); }
+
+/* Wavy Text Link CTA (.c-button-text: "FIND OUT MORE") */
+.gw-link-wave {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding-bottom: 8px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--ds-navy-800) !important;
+  text-decoration: none;
+  transition: var(--ds-transition);
+}
+.gw-link-wave::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 7px;
+  background-image: var(--ds-wave-pink);
+  background-repeat: repeat-x;
+  background-size: 64px 7px;
+}
+.gw-link-wave:hover {
+  color: var(--ds-pink-600) !important;
+}
 
 /* ==========================================================================
-   Cards
+   Cards (Flat Tactile Color-Blocked Surface + Crisp 2px Outline)
    ========================================================================== */
 .ds-card {
   background: var(--ds-color-surface);
-  border: 1px solid var(--ds-color-border);
+  border: 2px solid var(--ds-color-border);
   border-radius: var(--ds-radius-lg);
-  box-shadow: var(--ds-shadow-xs);
   padding: var(--ds-space-6);
 }
 .ds-card-interactive { transition: var(--ds-transition); }
-.ds-card-interactive:hover { border-color: var(--ds-color-border-strong); box-shadow: var(--ds-shadow-md); }
+.ds-card-interactive:hover { border-color: var(--ds-navy-800); }
 .ds-card-header { display: flex; align-items: center; justify-content: space-between; gap: var(--ds-space-3); margin-bottom: var(--ds-space-4); flex-wrap: wrap; }
-.ds-card-title { font-size: var(--ds-text-lg); }
-.ds-card-subtle { background: var(--ds-color-surface-muted); border-color: transparent; box-shadow: none; }
+.ds-card-title { font-family: var(--ds-font-display); font-size: var(--ds-text-lg); font-weight: 900; text-transform: uppercase; }
 
-/* KPI / stat */
-.ds-stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: var(--ds-space-4); }
-.ds-stat { padding: var(--ds-space-5); display: flex; gap: var(--ds-space-4); align-items: flex-start; }
-.ds-stat-icon { width: 40px; height: 40px; border-radius: var(--ds-radius-md); display: grid; place-items: center; font-size: 18px; flex-shrink: 0; background: var(--ds-color-primary-soft); color: var(--ds-navy-800); }
-.ds-stat-label { font-size: var(--ds-text-sm); color: var(--ds-color-text-muted); font-weight: 500; }
-.ds-stat-value { font-size: var(--ds-text-xl); font-weight: 700; color: var(--ds-navy-900); line-height: 1.2; margin-top: 2px; font-variant-numeric: tabular-nums; }
+/* KPI / Stat Cards */
+.ds-stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--ds-space-4); }
+.ds-stat { padding: var(--ds-space-5); display: flex; gap: var(--ds-space-4); align-items: center; }
+.ds-stat-icon {
+  width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center;
+  font-size: 18px; font-weight: 900; flex-shrink: 0;
+  background: var(--ds-navy-800); color: #ffffff;
+}
+.ds-stat-label { font-size: 11.5px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ds-color-text-subtle); }
+.ds-stat-value { font-family: var(--ds-font-display); font-size: 1.75rem; font-weight: 900; color: var(--ds-navy-800); line-height: 1.15; margin-top: 3px; font-variant-numeric: tabular-nums; }
 
 /* ==========================================================================
-   Form controls
+   Form Controls (Pill & Tactile 2px Borders)
    ========================================================================== */
 .ds-field { display: flex; flex-direction: column; gap: 6px; }
-.ds-label { font-size: var(--ds-text-sm); font-weight: 600; color: var(--ds-color-text); }
+.ds-label { font-size: 12px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ds-navy-800); }
 .ds-input, .ds-select {
-  min-height: 42px; width: 100%; padding: 9px 14px;
-  font: var(--ds-text-sm)/1.4 var(--ds-font-sans); color: var(--ds-color-text);
-  background: var(--ds-color-surface); border: 1px solid var(--ds-color-border-strong);
-  border-radius: var(--ds-radius-md); transition: var(--ds-transition);
+  min-height: 44px; width: 100%; padding: 9px 18px;
+  font: 500 var(--ds-text-sm)/1.4 var(--ds-font-sans); color: var(--ds-navy-800);
+  background: var(--ds-color-surface); border: 2px solid var(--ds-color-border-strong);
+  border-radius: var(--ds-radius-pill); transition: var(--ds-transition);
 }
-select.ds-select, .ds-select {
-  padding-right: 12px;
-  cursor: pointer;
-}
+select.ds-select, .ds-select { padding-right: 16px; cursor: pointer; }
 .ds-input::placeholder { color: var(--ds-color-text-subtle); }
-.ds-input:hover, .ds-select:hover { border-color: var(--ds-navy-600); }
-.ds-input:focus, .ds-select:focus { outline: none; border-color: var(--ds-navy-800); box-shadow: var(--ds-focus-ring); }
-.ds-input-icon { position: relative; }
-.ds-input-icon > svg { position: absolute; left: 13px; top: 50%; margin-top: -8px; width: 16px; height: 16px; color: var(--ds-color-text-subtle); pointer-events: none; }
-.ds-input-icon > .ds-input { padding-left: 38px; }
-
-/* Segmented control / tabs */
-.ds-segmented { display: inline-flex; gap: 2px; padding: 3px; background: var(--ds-color-surface-sunken); border-radius: var(--ds-radius-md); flex-wrap: wrap; }
-.ds-segmented > * {
-  border: 0; background: transparent; padding: 7px 14px; border-radius: 8px;
-  font: var(--ds-weight-semibold) var(--ds-text-sm)/1.2 var(--ds-font-sans);
-  color: var(--ds-color-text-muted); cursor: pointer; text-decoration: none; transition: var(--ds-transition);
-  display: inline-flex; align-items: center; gap: 6px;
-}
-.ds-segmented > *:hover { color: var(--ds-color-text); }
-.ds-segmented > .active, .ds-segmented > [aria-selected="true"] { background: var(--ds-color-surface); color: var(--ds-navy-900); box-shadow: var(--ds-shadow-sm); }
+.ds-input:hover, .ds-select:hover { border-color: var(--ds-navy-800); }
+.ds-input:focus, .ds-select:focus { outline: none; border-color: var(--ds-pink-500); box-shadow: var(--ds-focus-ring); }
 
 /* ==========================================================================
-   Badges / pills / chips
+   Badges / Category Tags
    ========================================================================== */
 .ds-badge {
-  display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px;
-  border-radius: var(--ds-radius-pill); font-size: var(--ds-text-xs); font-weight: 600; line-height: 1.5;
-  background: var(--ds-color-surface-muted); color: var(--ds-color-text-muted); border: 1px solid transparent;
+  display: inline-flex; align-items: center; gap: 5px; padding: 4px 12px;
+  border-radius: var(--ds-radius-pill);
+  font-size: 11px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; line-height: 1.4;
+  background: var(--ds-color-surface-sunken); color: var(--ds-navy-800); border: 1.5px solid transparent;
   white-space: nowrap;
 }
-.ds-badge-primary { background: var(--ds-color-primary-soft); color: var(--ds-navy-800); }
-.ds-badge-accent { background: var(--ds-accent-50); color: var(--ds-accent-600); }
+.ds-badge-primary { background: var(--ds-navy-800); color: #ffffff; }
+.ds-badge-accent { background: var(--ds-pink-500); color: #ffffff; }
+.ds-badge-teal { background: var(--ds-teal-500); color: #ffffff; }
 .ds-badge-success { background: var(--ds-color-success-soft); color: var(--ds-color-success); }
 .ds-badge-danger { background: var(--ds-color-danger-soft); color: var(--ds-color-danger); }
 .ds-badge-warning { background: var(--ds-color-warning-soft); color: var(--ds-color-warning); }
 .ds-badge-info { background: var(--ds-color-info-soft); color: var(--ds-color-info); }
-.ds-badge-outline { background: transparent; border-color: var(--ds-color-border-strong); }
+.ds-badge-outline { background: transparent; border-color: var(--ds-color-border-strong); color: var(--ds-color-text-muted); }
 
 /* ==========================================================================
-   Alerts / banners
+   Alerts, Empty State, Skeleton, Kbd
    ========================================================================== */
-.ds-alert { display: flex; gap: var(--ds-space-3); align-items: flex-start; padding: var(--ds-space-3) var(--ds-space-4); border-radius: var(--ds-radius-md); border: 1px solid; font-size: var(--ds-text-sm); font-weight: 500; }
+.ds-alert { display: flex; gap: var(--ds-space-3); align-items: flex-start; padding: 14px 18px; border-radius: var(--ds-radius-lg); border: 2px solid; font-size: var(--ds-text-sm); font-weight: 600; }
 .ds-alert-warning { background: var(--ds-color-warning-soft); border-color: var(--ds-color-warning-border); color: #7a4405; }
 .ds-alert-danger { background: var(--ds-color-danger-soft); border-color: var(--ds-color-danger-border); color: var(--ds-color-danger); }
-.ds-alert-info { background: var(--ds-color-info-soft); border-color: var(--ds-color-info-border); color: var(--ds-color-info); }
 
-/* ==========================================================================
-   Empty state
-   ========================================================================== */
 .ds-empty {
   text-align: center; padding: var(--ds-space-12) var(--ds-space-6);
-  border: 1px dashed var(--ds-color-border-strong); border-radius: var(--ds-radius-lg);
+  border: 2px dashed var(--ds-color-border-strong); border-radius: var(--ds-radius-xl);
   background: var(--ds-color-surface); grid-column: 1 / -1;
 }
-.ds-empty-illustration { width: 132px; height: auto; margin: 0 auto var(--ds-space-4); display: block; }
-.ds-empty-title { font-size: var(--ds-text-lg); color: var(--ds-navy-900); margin-bottom: var(--ds-space-2); font-weight: 700; }
+.ds-empty-illustration { width: 140px; height: auto; margin: 0 auto var(--ds-space-4); display: block; }
+.ds-empty-title { font-family: var(--ds-font-display); font-size: var(--ds-text-lg); text-transform: uppercase; color: var(--ds-navy-800); margin-bottom: var(--ds-space-2); font-weight: 900; }
 .ds-empty-text { color: var(--ds-color-text-muted); max-width: 46ch; margin: 0 auto var(--ds-space-5); margin-inline: auto; font-size: var(--ds-text-sm); }
 
-/* ==========================================================================
-   Skeleton loading (static — no shimmer animation by request)
-   ========================================================================== */
+/* Static Skeleton */
 .ds-skeleton { background: var(--ds-color-surface-sunken); border-radius: var(--ds-radius-sm); }
 .ds-skeleton-line { height: 12px; margin-bottom: 10px; }
 .ds-skeleton-line.lg { height: 18px; width: 70%; margin-bottom: 14px; }
 .ds-skeleton-line.sm { width: 45%; }
-.ds-skeleton-pill { height: 32px; width: 110px; border-radius: var(--ds-radius-md); margin-top: 16px; }
+.ds-skeleton-pill { height: 36px; width: 130px; border-radius: var(--ds-radius-pill); margin-top: 16px; }
 .ds-skeleton-card { pointer-events: none; }
-[aria-busy="true"] .ds-skeleton-card { opacity: 1; }
+
+.ds-kbd { display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: var(--ds-radius-xs); border: 1.5px solid var(--ds-color-border-strong); border-bottom-width: 2.5px; background: var(--ds-color-surface); font: 700 11px/1 var(--ds-font-mono); color: var(--ds-navy-800); }
 
 /* ==========================================================================
-   Progress
+   Great Walstead Color-Blocked Curved Navy Footer
    ========================================================================== */
-.ds-progress { width: 100%; height: 8px; background: var(--ds-color-surface-sunken); border-radius: var(--ds-radius-pill); overflow: hidden; }
-.ds-progress > span { display: block; height: 100%; background: var(--ds-navy-800); border-radius: inherit; }
+.gw-footer-wave {
+  display: block; width: 100%; height: 46px; line-height: 0; overflow: hidden; background: transparent;
+}
+.gw-footer-wave svg { display: block; width: 100%; height: 100%; }
 
-/* ==========================================================================
-   Modal (static fade-free; appears instantly)
-   ========================================================================== */
-.ds-modal-backdrop { position: fixed; inset: 0; z-index: 300; background: rgba(14, 31, 61, 0.5); display: none; align-items: center; justify-content: center; padding: var(--ds-space-4); }
-.ds-modal-backdrop.open { display: flex; }
-.ds-modal { width: 100%; max-width: 520px; background: var(--ds-color-surface); border-radius: var(--ds-radius-xl); box-shadow: var(--ds-shadow-lg); padding: var(--ds-space-6); border: 1px solid var(--ds-color-border); }
+.ds-footer {
+  background: var(--ds-navy-700);
+  color: rgba(255, 255, 255, 0.88);
+  padding-block: var(--ds-space-10) var(--ds-space-8);
+  font-size: var(--ds-text-sm);
+}
+.ds-footer-inner { display: flex; align-items: center; justify-content: space-between; gap: var(--ds-space-6); flex-wrap: wrap; }
+.ds-footer-heading {
+  font-family: var(--ds-font-display); font-size: 18px; font-weight: 900;
+  text-transform: uppercase; color: var(--ds-pink-500); margin-bottom: 6px; letter-spacing: 0.02em;
+}
+.ds-footer-logos { display: flex; align-items: center; gap: 14px; }
+.ds-footer-logos .logo-pill {
+  background: #ffffff; padding: 8px 16px; border-radius: var(--ds-radius-pill);
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.ds-footer-logos img { height: 28px; width: auto; display: block; }
 
-/* ==========================================================================
-   Kbd hint
-   ========================================================================== */
-.ds-kbd { display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: var(--ds-radius-xs); border: 1px solid var(--ds-color-border-strong); border-bottom-width: 2px; background: var(--ds-color-surface); font: 600 11px/1 var(--ds-font-mono); color: var(--ds-color-text-muted); }
-
-/* ==========================================================================
-   Footer
-   ========================================================================== */
-.ds-footer { border-top: 1px solid var(--ds-color-border); background: var(--ds-color-surface); padding-block: var(--ds-space-6); color: var(--ds-color-text-subtle); font-size: var(--ds-text-sm); }
-.ds-footer-inner { display: flex; align-items: center; justify-content: space-between; gap: var(--ds-space-4); flex-wrap: wrap; }
-.ds-footer-logos { display: flex; align-items: center; gap: var(--ds-space-4); }
-.ds-footer-logos img { height: 30px; width: auto; }
-
-/* ==========================================================================
-   MathJax tidy-up (shared)
-   ========================================================================== */
+/* MathJax tidy-up */
 mjx-container[jax="CHTML"][display="true"] { margin: 0.75em 0 !important; overflow-x: auto; overflow-y: hidden; max-width: 100%; padding: 2px 0; }
 mjx-container[jax="CHTML"]:not([display="true"]) { margin: 0 0.12em; vertical-align: -0.15em; }
 
-/* Respect reduced motion everywhere (belt-and-braces for a static UI) */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
 }

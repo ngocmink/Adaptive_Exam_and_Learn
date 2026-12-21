@@ -184,7 +184,7 @@
 
   function createCard(record, recordKind) {
     const card = document.createElement("article");
-    card.className = "learner-card";
+    card.className = "learner-card" + (recordKind === "assessments" ? " is-assessment" : "");
 
     if (recordKind === "history") {
       const top = document.createElement("div");
@@ -252,12 +252,12 @@
       top,
       "span",
       (recordKind === "materials" || recordKind === "favorites") ? "Tài liệu PDF" : (record.type === "exam" ? "Đề kiểm tra" : "Đề ôn tập"),
-      (recordKind === "materials" || recordKind === "favorites") ? "ds-badge ds-badge-primary" : "ds-badge ds-badge-accent"
+      "learner-card-cat"
     );
     if ((recordKind === "materials" || recordKind === "favorites") && record.difficulty !== null && record.difficulty !== undefined) {
       appendText(top, "span", `Độ khó ${record.difficulty}/10`, "ds-badge ds-badge-outline");
     } else if (recordKind === "assessments" && record.duration_minutes) {
-      appendText(top, "span", `${record.duration_minutes} phút`, "ds-badge ds-badge-outline");
+      appendText(top, "span", `${record.duration_minutes} phút`, "ds-badge ds-badge-teal");
     }
     card.append(top);
 
