@@ -1,0 +1,29 @@
+{# Learner top app bar. Pass `active_nav` via {% with %}: account | practice | history | reading #}
+<a class="ds-skip-link" href="#main-content">Bỏ qua tới nội dung chính</a>
+<header class="ds-appbar">
+  <div class="ds-container ds-appbar-inner">
+    <a class="ds-brand" href="{{ url_for('library.learner_page') }}" aria-label="VISE — Kho học tập">
+      <span class="ds-brand-mark" aria-hidden="true">V</span>
+      <span class="ds-brand-name">VISE<span>.</span></span>
+    </a>
+    <nav class="ds-nav" aria-label="Điều hướng chính">
+      <a href="{{ url_for('library.learner_page') }}" {% if active_nav == 'account' %}aria-current="page"{% endif %}>Kho học tập</a>
+      <a href="{{ url_for('library.practice_page') }}" {% if active_nav == 'practice' %}aria-current="page"{% endif %}>Luyện tập thích ứng</a>
+      <a href="{{ url_for('notebook.mistakes_page') }}" {% if active_nav == 'mistakes' %}aria-current="page"{% endif %}>Sổ tay lỗi sai</a>
+      <a href="{{ url_for('library.history_page') }}" {% if active_nav == 'history' %}aria-current="page"{% endif %}>Lịch sử làm bài</a>
+      {% if user and user.role in ['admin', 'teacher'] %}
+        <a href="{{ url_for('admin.admin_page') }}" class="account-admin-link">Trang Quản trị</a>
+      {% endif %}
+    </nav>
+    <div class="ds-appbar-actions">
+      {% if user %}
+        <span class="ds-user">
+          <span class="ds-avatar" aria-hidden="true">{{ (user.full_name or 'U')[:1] | upper }}</span>
+          <span class="ds-user-name welcome-message">Xin chào, <strong>{{ user.full_name }}</strong></span>
+        </span>
+        <button id="logout-button" class="ds-btn ds-btn-secondary ds-btn-sm account-logout" type="button"
+                data-logout-url="{{ url_for('auth.logout') }}" data-login-url="{{ url_for('auth.login_page') }}">Đăng xuất</button>
+      {% endif %}
+    </div>
+  </div>
+</header>

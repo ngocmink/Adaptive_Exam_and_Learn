@@ -8,6 +8,9 @@
   const navPills = Array.from(document.querySelectorAll("#question-nav-grid .nav-pill"));
   const timerDisplay = document.querySelector("#time-left");
   const timerBadge = document.querySelector("#quiz-timer");
+  const timeTrack = document.querySelector("#time-track");
+  const timeTrackFill = document.querySelector("#time-track-fill");
+  const timeWarningBanner = document.querySelector("#time-warning-banner");
   const autosaveStatus = document.querySelector("#autosave-status");
   const progressText = document.querySelector("#answered-progress-text");
   const progressBar = document.querySelector("#answered-progress-bar");
@@ -15,14 +18,28 @@
   const submitModal = document.querySelector("#submit-modal");
   const timeoutOverlay = document.querySelector("#timeout-overlay");
 
+  // Mobile sticky bar elements
+  const mbPrev = document.querySelector("#mb-prev");
+  const mbNext = document.querySelector("#mb-next");
+  const mbPalette = document.querySelector("#mb-palette");
+  const mbSubmit = document.querySelector("#mb-submit");
+  const mbCurrent = document.querySelector("#mb-current");
+  const mbAnswered = document.querySelector("#mb-answered");
+  const sidebarEl = document.querySelector("#quiz-sidebar");
+
   let currentIndex = 0;
   let viewMode = "single"; // 'single' | 'all'
   let remainingSeconds = Math.max(0, Number(config.remainingSeconds) || 0);
+  const totalDurationSeconds = Math.max(
+    remainingSeconds,
+    Number(config.durationSeconds) || remainingSeconds || 1
+  );
   let isSubmitting = false;
   let timerInterval = null;
   const flaggedSet = new Set();
   const localAnswers = { ...(config.savedAnswers || {}) };
   const localBackupKey = config.attemptId ? `vise_attempt_${config.attemptId}` : null;
+  const localFlagsKey = config.attemptId ? `vise_flags_${config.attemptId}` : null;
 
   function setAutosaveState(state, text) {
     if (!autosaveStatus) return;
@@ -34,6 +51,13 @@
     if (!localBackupKey) return;
     try {
       window.localStorage.setItem(localBackupKey, JSON.stringify(localAnswers));
+    } catch {}
+  }
+
+  function backupFlagsToLocalStorage() {
+    if (!localFlagsKey) return;
+    try {
+      window.localStorage.setItem(localFlagsKey, JSON.stringify(Array.from(flaggedSet)));
     } catch {}
   }
 
@@ -55,8 +79,35 @@
   function syncCardSelectionStyles(qid) {
     document.querySelectorAll(`.option-label[data-question-id="${qid}"]`).forEach((lbl) => {
       const radio = lbl.querySelector('input[type="radio"]');
-      lbl.classList.toggle("selected", Boolean(radio && radio.checked));
+      const isChecked = Boolean(radio && radio.checked);
+      lbl.classList.toggle("selected", isChecked);
     });
+  }
+
+  function syncFlagButtonUI(idx) {
+    const btn = document.querySelector(`.flag-btn[data-flag-index="${idx}"]`);
+    if (!btn) return;
+    const isFlagged = flaggedSet.has(idx);
+    btn.classList.toggle("flagged", isFlagged);
+    btn.setAttribute("aria-pressed", String(isFlagged));
+    const labelSpan = btn.querySelector(".flag-label");
+    if (labelSpan) {
+      labelSpan.textContent = isFlagged ? "Đã đánh dấu" : "Đánh dấu";
+    } else {
+      btn.textContent = isFlagged ? "🚩 Đã đánh dấu" : "🚩 Đánh dấu";
+    }
+  }
+
+  function toggleFlag(idx) {
+    if (idx < 0 || idx >= cards.length) return;
+    if (flaggedSet.has(idx)) {
+      flaggedSet.delete(idx);
+    } else {
+      flaggedSet.add(idx);
+    }
+    syncFlagButtonUI(idx);
+    backupFlagsToLocalStorage();
+    updateProgressAndNavigator();
   }
 
   function updateProgressAndNavigator() {
@@ -64,14 +115,30 @@
     cards.forEach((card, idx) => {
       const qid = Number(card.dataset.questionId);
       const isAnswered = getSelectedOptionForQuestion(qid) !== null;
+      const isCurrent = idx === currentIndex;
+      const isFlagged = flaggedSet.has(idx);
       if (isAnswered) answeredCount += 1;
+
+      card.classList.toggle("is-current-all", viewMode === "all" && isCurrent);
+
       const pill = navPills[idx];
       if (pill) {
         pill.classList.toggle("answered", isAnswered);
-        pill.classList.toggle("current", idx === currentIndex);
-        pill.classList.toggle("flagged", flaggedSet.has(idx));
+        pill.classList.toggle("current", isCurrent);
+        pill.classList.toggle("flagged", isFlagged);
+        const stateParts = [`Câu ${idx + 1}`];
+        stateParts.push(isAnswered ? "đã trả lời" : "chưa trả lời");
+        if (isFlagged) stateParts.push("đã đánh dấu");
+        if (isCurrent) stateParts.push("đang xem");
+        pill.setAttribute("aria-label", stateParts.join(", "));
+        if (isCurrent) {
+          pill.setAttribute("aria-current", "step");
+        } else {
+          pill.removeAttribute("aria-current");
+        }
       }
     });
+
     if (progressText) {
       progressText.textContent = `${answeredCount} / ${config.totalQuestions}`;
     }
@@ -79,20 +146,35 @@
       const pct = config.totalQuestions > 0 ? Math.round((answeredCount / config.totalQuestions) * 100) : 0;
       progressBar.style.width = `${pct}%`;
     }
+    if (mbCurrent) {
+      mbCurrent.textContent = `Câu ${currentIndex + 1} / ${config.totalQuestions}`;
+    }
+    if (mbAnswered) {
+      mbAnswered.textContent = `${answeredCount}/${config.totalQuestions} đã làm`;
+    }
+    if (mbPrev) {
+      mbPrev.disabled = currentIndex <= 0;
+    }
+    if (mbNext) {
+      mbNext.disabled = currentIndex >= cards.length - 1;
+    }
   }
 
   function showQuestion(index) {
     if (index < 0 || index >= cards.length) return;
+    if (document.activeElement && document.activeElement.closest?.(".question-card")) {
+      document.activeElement.blur();
+    }
     currentIndex = index;
 
     if (viewMode === "single") {
       cards.forEach((card, idx) => {
         card.classList.toggle("hidden", idx !== currentIndex);
       });
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      window.scrollTo({ top: 0, behavior: "auto" });
     } else {
       cards.forEach((card) => card.classList.remove("hidden"));
-      cards[currentIndex]?.scrollIntoView({ behavior: "smooth", block: "center" });
+      cards[currentIndex]?.scrollIntoView({ behavior: "auto", block: "center" });
     }
     updateProgressAndNavigator();
   }
@@ -100,10 +182,13 @@
   function setViewMode(mode) {
     viewMode = mode === "all" ? "all" : "single";
     modeButtons.forEach((btn) => {
-      btn.classList.toggle("active", btn.dataset.viewMode === viewMode);
+      const isActive = btn.dataset.viewMode === viewMode;
+      btn.classList.toggle("active", isActive);
+      btn.setAttribute("aria-pressed", String(isActive));
     });
     if (viewMode === "all") {
       cards.forEach((card) => card.classList.remove("hidden"));
+      updateProgressAndNavigator();
     } else {
       showQuestion(currentIndex);
     }
@@ -111,6 +196,16 @@
 
   modeButtons.forEach((btn) => {
     btn.addEventListener("click", () => setViewMode(btn.dataset.viewMode));
+  });
+
+  // Track active card on click when in "all" view mode so keyboard shortcuts target it
+  cards.forEach((card, idx) => {
+    card.addEventListener("click", () => {
+      if (viewMode === "all" && currentIndex !== idx) {
+        currentIndex = idx;
+        updateProgressAndNavigator();
+      }
+    });
   });
 
   // Restore any localStorage answers not yet reflected if network previously dropped
@@ -129,6 +224,25 @@
             }
           }
         });
+      }
+    } catch {}
+  }
+
+  // Restore flagged questions for this attempt
+  if (localFlagsKey) {
+    try {
+      const rawFlags = window.localStorage.getItem(localFlagsKey);
+      if (rawFlags) {
+        const arr = JSON.parse(rawFlags);
+        if (Array.isArray(arr)) {
+          arr.forEach((idx) => {
+            const n = Number(idx);
+            if (Number.isInteger(n) && n >= 0 && n < cards.length) {
+              flaggedSet.add(n);
+              syncFlagButtonUI(n);
+            }
+          });
+        }
       }
     } catch {}
   }
@@ -236,6 +350,12 @@
     }
   }
 
+  function selectRadioOption(radio) {
+    if (!radio) return;
+    radio.checked = true;
+    radio.dispatchEvent(new Event("change"));
+  }
+
   // Option selection listener
   document.querySelectorAll(".option-label").forEach((label) => {
     const input = label.querySelector('input[type="radio"]');
@@ -278,41 +398,72 @@
     pill.addEventListener("click", () => showQuestion(Number(pill.dataset.navIndex)));
   });
 
+  // Mobile sticky bar controls
+  mbPrev?.addEventListener("click", () => showQuestion(currentIndex - 1));
+  mbNext?.addEventListener("click", () => showQuestion(currentIndex + 1));
+  mbPalette?.addEventListener("click", () => {
+    sidebarEl?.scrollIntoView({ behavior: "auto", block: "start" });
+  });
+  mbSubmit?.addEventListener("click", () => openSubmitModal());
+
   // Flag for review buttons
   document.querySelectorAll(".flag-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
       const idx = Number(btn.dataset.flagIndex);
-      if (flaggedSet.has(idx)) {
-        flaggedSet.delete(idx);
-        btn.classList.remove("flagged");
-        btn.textContent = "🚩 Đánh dấu";
-      } else {
-        flaggedSet.add(idx);
-        btn.classList.add("flagged");
-        btn.textContent = "🚩 Đã đánh dấu";
-      }
-      updateProgressAndNavigator();
+      toggleFlag(idx);
     });
   });
 
-  // Keyboard shortcuts
+  // Keyboard shortcuts: 1-4 or A-D select options, ArrowLeft/Right switch question, ArrowUp/Down cycle options, F flags
+  const optionKeyMap = {
+    "1": 0, "2": 1, "3": 2, "4": 3,
+    a: 0, b: 1, c: 2, d: 3,
+    A: 0, B: 1, C: 2, D: 3,
+  };
+
   document.addEventListener("keydown", (e) => {
-    if (submitModal?.classList.contains("open") || isSubmitting) return;
-    if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName)) return;
+    if (isSubmitting) return;
+    if (e.key === "Escape" && submitModal?.classList.contains("open")) {
+      e.preventDefault();
+      submitModal.classList.remove("open");
+      return;
+    }
+    if (submitModal?.classList.contains("open")) return;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const activeTag = document.activeElement?.tagName;
+    if (["TEXTAREA", "SELECT"].includes(activeTag)) return;
+    if (activeTag === "INPUT" && document.activeElement?.type !== "radio") return;
+
     if (e.key === "ArrowLeft") {
       e.preventDefault();
       showQuestion(currentIndex - 1);
     } else if (e.key === "ArrowRight") {
       e.preventDefault();
       showQuestion(currentIndex + 1);
-    } else if (["1", "2", "3", "4"].includes(e.key)) {
+    } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      const activeCard = cards[currentIndex];
+      const radios = Array.from(activeCard?.querySelectorAll('input[type="radio"]') || []);
+      if (!radios.length) return;
+      e.preventDefault();
+      const curIdx = radios.findIndex((r) => r.checked);
+      let nextIdx;
+      if (curIdx === -1) {
+        nextIdx = e.key === "ArrowDown" ? 0 : radios.length - 1;
+      } else {
+        nextIdx = (curIdx + (e.key === "ArrowDown" ? 1 : -1) + radios.length) % radios.length;
+      }
+      selectRadioOption(radios[nextIdx]);
+    } else if (Object.prototype.hasOwnProperty.call(optionKeyMap, e.key)) {
       const activeCard = cards[currentIndex];
       const radios = activeCard?.querySelectorAll('input[type="radio"]');
-      const target = radios?.[Number(e.key) - 1];
+      const target = radios?.[optionKeyMap[e.key]];
       if (target) {
-        target.checked = true;
-        target.dispatchEvent(new Event("change"));
+        e.preventDefault();
+        selectRadioOption(target);
       }
+    } else if (e.key === "f" || e.key === "F") {
+      e.preventDefault();
+      toggleFlag(currentIndex);
     }
   });
 
@@ -349,6 +500,9 @@
           if (localBackupKey) {
             try { window.localStorage.removeItem(localBackupKey); } catch {}
           }
+          if (localFlagsKey) {
+            try { window.localStorage.removeItem(localFlagsKey); } catch {}
+          }
           window.location.assign(body.data.redirect_url);
           return;
         }
@@ -357,6 +511,9 @@
     // Fallback to standard HTML form POST
     if (localBackupKey) {
       try { window.localStorage.removeItem(localBackupKey); } catch {}
+    }
+    if (localFlagsKey) {
+      try { window.localStorage.removeItem(localFlagsKey); } catch {}
     }
     form.submit();
   }
@@ -421,6 +578,7 @@
     }
 
     submitModal.classList.add("open");
+    document.querySelector("#confirm-submit-btn")?.focus();
   }
 
   document.querySelector("#open-submit-modal-btn")?.addEventListener("click", openSubmitModal);
@@ -432,7 +590,7 @@
   });
   document.querySelector("#confirm-submit-btn")?.addEventListener("click", () => performSubmit(false));
 
-  // Countdown Timer
+  // Countdown Timer (< 2 minutes visual warning + time track bar)
   function formatTime(secs) {
     const mins = Math.floor(secs / 60);
     const rem = secs % 60;
@@ -442,11 +600,29 @@
   function updateTimerDisplay() {
     if (!timerDisplay) return;
     timerDisplay.textContent = formatTime(remainingSeconds);
-    if (remainingSeconds <= 60) {
+
+    const pct = Math.max(0, Math.min(100, (remainingSeconds / totalDurationSeconds) * 100));
+    if (timeTrackFill) {
+      timeTrackFill.style.width = `${pct}%`;
+    }
+
+    // Visual warning when < 2 minutes (< 120s) remain
+    if (remainingSeconds > 0 && remainingSeconds < 120) {
       timerBadge?.classList.remove("warning");
       timerBadge?.classList.add("danger");
+      timeTrack?.classList.remove("warning");
+      timeTrack?.classList.add("danger");
+      timeWarningBanner?.classList.add("show");
     } else if (remainingSeconds <= 300) {
+      timerBadge?.classList.remove("danger");
       timerBadge?.classList.add("warning");
+      timeTrack?.classList.remove("danger");
+      timeTrack?.classList.add("warning");
+      timeWarningBanner?.classList.remove("show");
+    } else {
+      timerBadge?.classList.remove("warning", "danger");
+      timeTrack?.classList.remove("warning", "danger");
+      timeWarningBanner?.classList.remove("show");
     }
   }
 

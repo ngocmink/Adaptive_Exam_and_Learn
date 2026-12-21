@@ -5,12 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="csrf-token" content="{{ csrf_token() }}">
   <title>VISE Admin — Hệ thống quản trị học tập & thi cử</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+  {% include "partials/_ds_head.html" %}
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
   <link rel="stylesheet" href="{{ url_for('static', filename='asset/admin.css') }}">
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js" defer></script>
+  <script src="{{ url_for('static', filename='js/chart-theme.js') }}" defer></script>
   <script>
     window.MathJax = {
       tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$']] },
@@ -907,6 +906,23 @@
       <div class="modal-footer">
         <a href="{{ url_for('library.learner_page') }}" class="btn btn-outline">Mở trang học tập</a>
         <button type="button" class="btn btn-primary" data-close-modal>Đóng</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Custom Confirmation Modal (replaces native confirm/alert) -->
+  <div id="modal-confirm" class="modal-backdrop" role="alertdialog" aria-modal="true" aria-labelledby="modal-confirm-title" aria-describedby="modal-confirm-message">
+    <div class="modal-dialog modal-sm">
+      <div class="modal-header">
+        <h3 id="modal-confirm-title" class="modal-title">Xác nhận thao tác</h3>
+        <button type="button" class="modal-close" id="modal-confirm-close" aria-label="Đóng">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p id="modal-confirm-message" style="margin:0;color:var(--ds-color-text-muted);line-height:1.6;"></p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" id="modal-confirm-cancel" class="btn btn-outline">Hủy bỏ</button>
+        <button type="button" id="modal-confirm-ok" class="btn btn-danger">Xác nhận</button>
       </div>
     </div>
   </div>

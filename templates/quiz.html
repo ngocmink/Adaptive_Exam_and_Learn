@@ -5,582 +5,59 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="csrf-token" content="{{ csrf_token() }}">
   <title>{{ assessment.title }} | Làm bài thi</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto+Slab:wght@600;700&family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  {% include "partials/_ds_head.html" %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='asset/quiz.css') }}">
   <script>
     window.MathJax = {
       tex: {
         inlineMath: [['$', '$'], ['\\(', '\\)']],
-        displayMath: [['$$', '$$']]
+        displayMath: [['$$', '$$'], ['\\[', '\\]']]
       },
+      chtml: { scale: 1.05, mtextInheritFont: true },
       svg: { fontCache: 'global' }
     };
   </script>
   <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
-  <style>
-    :root {
-      --primary: #4d4ca2;
-      --primary-hover: #3d3c88;
-      --primary-light: #f0f0fa;
-      --accent: #26264a;
-      --text: #24233a;
-      --text-muted: #55536f;
-      --bg: #f6f7fc;
-      --card-bg: #ffffff;
-      --border: #e2e1ef;
-      --success: #1b8a4b;
-      --success-bg: #e7f6ed;
-      --danger: #d32f2f;
-      --warning: #ed6c02;
-      --flag: #f59e0b;
-      --flag-bg: #fef3c7;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      font-family: 'Work Sans', system-ui, -apple-system, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.6;
-      padding-bottom: 50px;
-    }
-
-    header.quiz-header {
-      position: sticky;
-      top: 0;
-      z-index: 100;
-      background: #fff;
-      border-bottom: 1px solid var(--border);
-      box-shadow: 0 4px 18px rgba(36, 35, 58, 0.05);
-      padding: 12px 24px;
-    }
-    .header-content {
-      max-width: 1220px;
-      margin: 0 auto;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 14px;
-      flex-wrap: wrap;
-    }
-    .header-left {
-      display: flex;
-      align-items: center;
-      gap: 16px;
-      min-width: 0;
-    }
-    .back-link {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      color: var(--primary);
-      text-decoration: none;
-      font-weight: 600;
-      font-size: 14px;
-      white-space: nowrap;
-    }
-    .back-link:hover { color: var(--primary-hover); text-decoration: underline; }
-    .header-title {
-      font-family: 'Roboto Slab', serif;
-      font-size: 17px;
-      color: var(--accent);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      max-width: 360px;
-    }
-    .header-right {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      flex-wrap: wrap;
-    }
-    .autosave-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 13px;
-      font-weight: 600;
-      padding: 5px 12px;
-      border-radius: 999px;
-      background: #f1f5f9;
-      color: #475569;
-      border: 1px solid #e2e8f0;
-    }
-    .autosave-pill.saving { background: #eff6ff; color: #1d4ed8; border-color: #bfdbfe; }
-    .autosave-pill.saved { background: var(--success-bg); color: var(--success); border-color: #bbf7d0; }
-    .autosave-pill.offline { background: #fff7ed; color: #c2410c; border-color: #fed7aa; }
-    .autosave-pill.error { background: #fef2f2; color: var(--danger); border-color: #fecaca; cursor: pointer; }
-
-    .offline-banner {
-      display: none;
-      max-width: 1220px;
-      margin: 14px auto 0;
-      padding: 12px 20px;
-      border-radius: 12px;
-      background: #fff7ed;
-      border: 1px solid #fdba74;
-      color: #9a3412;
-      font-size: 14px;
-      font-weight: 600;
-    }
-    .offline-banner.show { display: block; }
-
-    .view-mode-switch {
-      display: inline-flex;
-      background: #eef0f7;
-      padding: 3px;
-      border-radius: 10px;
-      gap: 3px;
-    }
-    .mode-btn {
-      border: 0;
-      background: transparent;
-      padding: 5px 12px;
-      border-radius: 8px;
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--text-muted);
-      cursor: pointer;
-    }
-    .mode-btn.active {
-      background: #fff;
-      color: var(--primary);
-      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
-    }
-
-    .timer-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      background: #fff7ed;
-      color: #b45309;
-      border: 1px solid #fed7aa;
-      padding: 6px 15px;
-      border-radius: 999px;
-      font-weight: 700;
-      font-size: 15px;
-      letter-spacing: 0.5px;
-      font-variant-numeric: tabular-nums;
-    }
-    .timer-badge.warning {
-      background: #fffbeb;
-      color: #c2410c;
-      border-color: #fdba74;
-    }
-    .timer-badge.danger {
-      background: #fef2f2;
-      color: var(--danger);
-      border-color: #fecaca;
-      animation: pulse 0.9s infinite alternate;
-    }
-    @keyframes pulse { from { opacity: 1; } to { opacity: 0.62; } }
-
-    main.quiz-workspace {
-      max-width: 1220px;
-      margin: 24px auto 0;
-      padding: 0 20px;
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) 310px;
-      gap: 24px;
-      align-items: start;
-    }
-
-    .assessment-intro {
-      background: var(--card-bg);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 20px 24px;
-      margin-bottom: 20px;
-      box-shadow: 0 4px 18px rgba(0,0,0,0.03);
-    }
-    .assessment-intro h1 {
-      font-family: 'Roboto Slab', serif;
-      font-size: clamp(21px, 3vw, 27px);
-      color: var(--accent);
-      margin-bottom: 8px;
-    }
-    .assessment-intro p.desc {
-      color: var(--text-muted);
-      font-size: 14px;
-      margin-bottom: 12px;
-    }
-    .badges-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-    .badge {
-      display: inline-flex;
-      align-items: center;
-      padding: 4px 11px;
-      border-radius: 8px;
-      font-size: 12.5px;
-      font-weight: 600;
-      background: var(--primary-light);
-      color: var(--primary);
-    }
-    .badge-secondary { background: #eef2f6; color: #475569; }
-
-    .question-card {
-      background: var(--card-bg);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 24px;
-      margin-bottom: 18px;
-      box-shadow: 0 4px 16px rgba(36, 35, 58, 0.04);
-    }
-    .question-card.hidden { display: none; }
-
-    .question-card-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 16px;
-      gap: 10px;
-      flex-wrap: wrap;
-      padding-bottom: 12px;
-      border-bottom: 1px solid #f1f0f8;
-    }
-    .q-number {
-      font-size: 17px;
-      font-weight: 700;
-      color: var(--primary);
-    }
-    .q-meta {
-      font-size: 13px;
-      color: var(--text-muted);
-      display: flex;
-      gap: 10px;
-      align-items: center;
-      flex-wrap: wrap;
-    }
-    .q-topic {
-      background: #f1f5f9;
-      padding: 3px 9px;
-      border-radius: 6px;
-      font-weight: 600;
-    }
-    .flag-btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      padding: 5px 11px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: #fff;
-      color: var(--text-muted);
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.15s;
-    }
-    .flag-btn:hover { border-color: var(--flag); color: #b45309; }
-    .flag-btn.flagged {
-      background: var(--flag-bg);
-      border-color: var(--flag);
-      color: #92400e;
-    }
-
-    .question-text {
-      font-size: 16.5px;
-      font-weight: 500;
-      color: #1e293b;
-      margin-bottom: 20px;
-      line-height: 1.75;
-    }
-
-    .options-grid {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-    .option-label {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-      padding: 13px 18px;
-      border: 1.5px solid var(--border);
-      border-radius: 12px;
-      cursor: pointer;
-      background: #fafafc;
-      transition: all 0.18s ease;
-      font-size: 15.5px;
-      user-select: none;
-    }
-    .option-label:hover {
-      border-color: var(--primary);
-      background: #f6f6fe;
-    }
-    .option-label input[type="radio"] {
-      display: none;
-    }
-    .opt-letter {
-      width: 34px;
-      height: 34px;
-      min-width: 34px;
-      border-radius: 50%;
-      background: #e9e8f4;
-      color: var(--accent);
-      font-weight: 700;
-      font-size: 14px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      transition: all 0.18s ease;
-    }
-    .opt-content { flex: 1; color: var(--text); }
-    .option-label.selected {
-      border-color: var(--primary);
-      background: var(--primary-light);
-      box-shadow: 0 2px 10px rgba(77, 76, 162, 0.12);
-    }
-    .option-label.selected .opt-letter {
-      background: var(--primary);
-      color: #fff;
-    }
-
-    .card-nav-footer {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-top: 22px;
-      padding-top: 16px;
-      border-top: 1px solid #f1f0f8;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-    .card-nav-buttons {
-      display: flex;
-      gap: 10px;
-    }
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      padding: 10px 18px;
-      border-radius: 10px;
-      font-size: 14.5px;
-      font-weight: 600;
-      font-family: inherit;
-      cursor: pointer;
-      border: 1px solid transparent;
-      transition: all 0.16s ease;
-    }
-    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
-    .btn-primary { background: var(--primary); color: #fff; }
-    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
-    .btn-outline { background: #fff; color: var(--text); border-color: var(--border); }
-    .btn-outline:hover:not(:disabled) { background: #f3f4fa; border-color: #c7c5df; }
-    .btn-ghost { background: transparent; color: var(--text-muted); padding: 8px 12px; font-size: 13.5px; }
-    .btn-ghost:hover:not(:disabled) { color: var(--danger); background: #fef2f2; }
-
-    /* Sticky Right Sidebar */
-    aside.quiz-sidebar {
-      position: sticky;
-      top: 82px;
-      background: #fff;
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 20px;
-      box-shadow: 0 6px 22px rgba(36, 35, 58, 0.05);
-    }
-    .sidebar-title {
-      font-family: 'Roboto Slab', serif;
-      font-size: 16px;
-      color: var(--accent);
-      margin-bottom: 12px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-    .progress-bar-bg {
-      width: 100%;
-      height: 8px;
-      background: #ecebf6;
-      border-radius: 999px;
-      overflow: hidden;
-      margin-bottom: 12px;
-    }
-    .progress-bar-fill {
-      height: 100%;
-      background: linear-gradient(90deg, var(--primary), #6c6be0);
-      border-radius: 999px;
-      transition: width 0.25s ease;
-    }
-    .nav-legend {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      font-size: 12px;
-      color: var(--text-muted);
-      margin-bottom: 14px;
-    }
-    .legend-item { display: inline-flex; align-items: center; gap: 5px; }
-    .legend-dot {
-      width: 10px;
-      height: 10px;
-      border-radius: 3px;
-      display: inline-block;
-    }
-    .nav-grid {
-      display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      gap: 8px;
-      margin-bottom: 18px;
-      max-height: 290px;
-      overflow-y: auto;
-      padding: 2px;
-    }
-    .nav-pill {
-      position: relative;
-      height: 38px;
-      border-radius: 9px;
-      border: 1.5px solid var(--border);
-      background: #fff;
-      color: var(--text);
-      font-weight: 700;
-      font-size: 13.5px;
-      cursor: pointer;
-      transition: all 0.15s;
-    }
-    .nav-pill:hover { border-color: var(--primary); }
-    .nav-pill.answered {
-      background: var(--success-bg);
-      border-color: #86efac;
-      color: var(--success);
-    }
-    .nav-pill.current {
-      border-color: var(--primary);
-      box-shadow: 0 0 0 2.5px rgba(77, 76, 162, 0.28);
-    }
-    .nav-pill.flagged::after {
-      content: "🚩";
-      position: absolute;
-      top: -6px;
-      right: -5px;
-      font-size: 10px;
-    }
-
-    .btn-submit-full {
-      width: 100%;
-      padding: 13px;
-      font-size: 15.5px;
-      font-weight: 700;
-      border-radius: 11px;
-    }
-    .shortcut-hint {
-      margin-top: 10px;
-      font-size: 12px;
-      color: var(--text-muted);
-      text-align: center;
-    }
-
-    /* Pre-submit modal & Timeout overlay */
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(24, 24, 48, 0.55);
-      backdrop-filter: blur(3px);
-      z-index: 200;
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-    }
-    .modal-backdrop.open { display: flex; }
-    .modal-card {
-      width: 100%;
-      max-width: 520px;
-      background: #fff;
-      border-radius: 16px;
-      padding: 26px;
-      box-shadow: 0 20px 55px rgba(0, 0, 0, 0.25);
-    }
-    .modal-card h2 {
-      font-family: 'Roboto Slab', serif;
-      font-size: 21px;
-      color: var(--accent);
-      margin-bottom: 10px;
-    }
-    .modal-stats {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 10px;
-      margin: 16px 0;
-    }
-    .modal-stat {
-      background: #f8f9fd;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px;
-      text-align: center;
-    }
-    .modal-stat strong { display: block; font-size: 20px; color: var(--accent); }
-    .modal-stat span { font-size: 12px; color: var(--text-muted); }
-    .jump-chips {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-top: 8px;
-    }
-    .jump-chip {
-      border: 1px solid var(--border);
-      background: #fff;
-      color: var(--primary);
-      font-weight: 700;
-      font-size: 12.5px;
-      padding: 4px 10px;
-      border-radius: 999px;
-      cursor: pointer;
-    }
-    .jump-chip:hover { background: var(--primary-light); }
-    .modal-actions {
-      display: flex;
-      justify-content: flex-end;
-      gap: 10px;
-      margin-top: 22px;
-    }
-
-    @media (max-width: 920px) {
-      main.quiz-workspace {
-        grid-template-columns: 1fr;
-      }
-      aside.quiz-sidebar {
-        position: static;
-      }
-      .header-title {
-        display: none;
-      }
-    }
-  </style>
 </head>
-<body>
+<body class="ds quiz-page">
   <header class="quiz-header">
     <div class="header-content">
       <div class="header-left">
-        <a href="{{ url_for('library.learner_page') }}" class="back-link">← Kho học tập</a>
+        <a href="{{ url_for('library.learner_page') }}" class="back-link">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+          Kho học tập
+        </a>
+        <span class="header-divider" aria-hidden="true"></span>
         <span class="header-title">{{ assessment.title }}</span>
       </div>
       <div class="header-right">
-        <span id="autosave-status" class="autosave-pill saved">✓ Đã lưu tự động</span>
+        <span id="autosave-status" class="autosave-pill saved" role="status">✓ Đã lưu tự động</span>
         <div class="view-mode-switch" role="group" aria-label="Chế độ xem câu hỏi">
           <button type="button" class="mode-btn active" data-view-mode="single">Từng câu</button>
           <button type="button" class="mode-btn" data-view-mode="all">Tất cả câu</button>
         </div>
-        <div id="quiz-timer" class="timer-badge" role="timer" aria-live="polite">
-          ⏱️ <span id="time-left">--:--</span>
+        <div id="quiz-timer" class="timer-badge" role="timer" aria-live="off" aria-label="Thời gian còn lại">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></svg>
+          <span class="timer-label">Còn lại</span>
+          <span id="time-left">--:--</span>
         </div>
       </div>
     </div>
+    <div id="time-track" class="time-track" aria-hidden="true"><span id="time-track-fill"></span></div>
   </header>
+
+  <div id="time-warning-banner" class="time-warning-banner" role="alert">
+    <div class="ds-alert ds-alert-danger">
+      <span aria-hidden="true">⏱</span>
+      <span>Chỉ còn dưới 2 phút! Hãy rà soát các câu chưa làm — hệ thống sẽ tự động nộp bài khi hết giờ.</span>
+    </div>
+  </div>
 
   <div id="offline-banner" class="offline-banner" role="alert">
     📡 Mất kết nối mạng — Đáp án của bạn đang được lưu tạm trên máy và sẽ tự động đồng bộ ngay khi có mạng trở lại.
   </div>
 
-  <main class="quiz-workspace">
+  <main class="quiz-workspace" id="main-content">
     <div class="quiz-main-col">
       <section class="assessment-intro">
         <h1>{{ assessment.title }}</h1>
@@ -598,12 +75,12 @@
           <span class="badge badge-secondary">Điểm đạt: {{ assessment.pass_score }}%</span>
         </div>
         {% if assessment_resources and (assessment_resources.materials or assessment_resources.related_topics) %}
-          <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border);font-size:13px;color:var(--text-muted);display:flex;flex-direction:column;gap:6px;">
+          <div class="intro-resources">
             {% if assessment_resources.materials %}
               <div>
                 <strong>📚 Tài liệu ôn tập đi kèm:</strong>
                 {% for mat in assessment_resources.materials %}
-                  <a href="{{ mat.reading_url }}" target="_blank" style="margin-left:8px;color:var(--primary);font-weight:600;">{{ mat.title }}</a>
+                  <a href="{{ mat.reading_url }}" target="_blank" rel="noopener">{{ mat.title }}</a>
                 {% endfor %}
               </div>
             {% endif %}
@@ -611,7 +88,7 @@
               <div>
                 <strong>🔗 Chủ đề liên quan:</strong>
                 {% for rt in assessment_resources.related_topics %}
-                  <a href="{{ rt.filter_url }}" target="_blank" style="margin-left:6px;color:var(--accent);text-decoration:underline;">{{ rt.title }}</a>
+                  <a href="{{ rt.filter_url }}" target="_blank" rel="noopener">{{ rt.title }}</a>
                 {% endfor %}
               </div>
             {% endif %}
@@ -620,9 +97,9 @@
       </section>
 
       {% if not aqs %}
-        <div class="question-card" style="text-align: center; padding: 40px;">
+        <div class="question-card empty-quiz">
           <p>Đề thi này hiện tại chưa có câu hỏi nào. Vui lòng quay lại sau.</p>
-          <p style="margin-top: 14px;"><a href="{{ url_for('library.learner_page') }}" class="back-link">Quay lại kho học tập</a></p>
+          <p style="margin-top: 14px;"><a href="{{ url_for('library.learner_page') }}" class="btn btn-outline">Quay lại kho học tập</a></p>
         </div>
       {% else %}
         <form id="quiz-form" method="POST" action="{{ url_for('library.quiz_page', id=assessment.id) }}">
@@ -633,27 +110,31 @@
           {% for aq in aqs %}
             {% set q = aq.question %}
             {% set saved_opt_id = saved_answers.get(q.id) %}
-            <article class="question-card {% if not loop.first %}hidden{% endif %}" id="card-q{{ q.id }}" data-index="{{ loop.index0 }}" data-question-id="{{ q.id }}">
+            <article class="question-card {% if not loop.first %}hidden{% endif %}" id="card-q{{ q.id }}" data-index="{{ loop.index0 }}" data-question-id="{{ q.id }}" aria-labelledby="qlabel-{{ q.id }}">
               <div class="question-card-header">
-                <span class="q-number">Câu {{ loop.index }} / {{ aqs|length }}</span>
+                <span class="q-number" id="qlabel-{{ q.id }}">Câu {{ loop.index }} <span class="q-total">/ {{ aqs|length }}</span></span>
                 <div class="q-meta">
                   {% if q.topic %}<span class="q-topic">{{ q.topic }}</span>{% endif %}
-                  <span>Độ khó: {{ q.difficulty }}/10</span>
-                  <span>({{ aq.points }} điểm)</span>
-                  <button type="button" class="flag-btn" data-flag-index="{{ loop.index0 }}">🚩 Đánh dấu</button>
+                  <span class="q-chip">Độ khó {{ q.difficulty }}/10</span>
+                  <span class="q-chip">{{ aq.points }} điểm</span>
+                  <button type="button" class="flag-btn" data-flag-index="{{ loop.index0 }}" aria-pressed="false">
+                    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 3v18h2v-7h5l1 2h7V5h-6l-1-2H5z"/></svg>
+                    <span class="flag-label">Đánh dấu</span>
+                  </button>
                 </div>
               </div>
 
               <div class="question-text">{{ q.content | math_format }}</div>
 
-              <div class="options-grid">
+              <div class="options-grid" role="radiogroup" aria-labelledby="qlabel-{{ q.id }}">
                 {% for opt in q.options %}
                   {% set letter = letters[loop.index0] if loop.index0 < 4 else (loop.index|string) %}
                   {% set is_checked = (saved_opt_id == opt.id) %}
                   <label class="option-label {% if is_checked %}selected{% endif %}" data-question-id="{{ q.id }}" data-option-id="{{ opt.id }}">
                     <input type="radio" name="question_{{ q.id }}" value="{{ opt.id }}" {% if is_checked %}checked{% endif %}>
-                    <span class="opt-letter">{{ letter }}</span>
+                    <span class="opt-letter" aria-hidden="true">{{ letter }}</span>
                     <span class="opt-content">{{ opt.content | math_format }}</span>
+                    <svg class="opt-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
                   </label>
                 {% endfor %}
               </div>
@@ -672,55 +153,72 @@
     </div>
 
     {% if aqs %}
-    <aside class="quiz-sidebar" aria-label="Bảng điều hướng câu hỏi">
+    <aside class="quiz-sidebar" id="quiz-sidebar" aria-label="Bảng điều hướng câu hỏi">
       <div class="sidebar-title">
-        <span>Danh sách câu hỏi</span>
-        <span id="answered-progress-text" style="font-size:13.5px; color:var(--primary)">0 / {{ aqs|length }}</span>
+        <span>Bảng câu hỏi</span>
+        <span id="answered-progress-text">0 / {{ aqs|length }}</span>
       </div>
-      <div class="progress-bar-bg">
+      <div class="progress-bar-bg" aria-hidden="true">
         <div id="answered-progress-bar" class="progress-bar-fill" style="width:0%"></div>
       </div>
       <div class="nav-legend">
-        <span class="legend-item"><span class="legend-dot" style="background:var(--success-bg); border:1px solid #86efac;"></span>Đã làm</span>
-        <span class="legend-item"><span class="legend-dot" style="background:#fff; border:1px solid var(--border);"></span>Chưa làm</span>
-        <span class="legend-item"><span class="legend-dot" style="background:#fff; border:2px solid var(--primary);"></span>Đang xem</span>
+        <span class="legend-item"><span class="legend-dot is-answered"></span>Đã làm</span>
+        <span class="legend-item"><span class="legend-dot"></span>Chưa làm</span>
+        <span class="legend-item"><span class="legend-dot is-current"></span>Đang xem</span>
+        <span class="legend-item"><span class="legend-dot is-flagged"></span>Đánh dấu</span>
       </div>
       <div id="question-nav-grid" class="nav-grid">
         {% for aq in aqs %}
-          <button type="button" class="nav-pill {% if loop.first %}current{% endif %}" data-nav-index="{{ loop.index0 }}">{{ loop.index }}</button>
+          <button type="button" class="nav-pill {% if loop.first %}current{% endif %}" data-nav-index="{{ loop.index0 }}" aria-label="Câu {{ loop.index }}">{{ loop.index }}</button>
         {% endfor %}
       </div>
-      <button type="button" id="open-submit-modal-btn" class="btn btn-primary btn-submit-full">Kiểm tra & Nộp bài</button>
-      <div class="shortcut-hint">Phím tắt: ← / → chuyển câu · Phím 1-4 chọn A-D</div>
+      <button type="button" id="open-submit-modal-btn" class="btn btn-primary btn-submit-full">Kiểm tra &amp; Nộp bài</button>
+      <div class="shortcut-hint" aria-label="Phím tắt">
+        <span class="keys"><kbd class="ds-kbd">1</kbd>–<kbd class="ds-kbd">4</kbd></span><span>hoặc <kbd class="ds-kbd">A</kbd>–<kbd class="ds-kbd">D</kbd> chọn đáp án</span>
+        <span class="keys"><kbd class="ds-kbd">↑</kbd><kbd class="ds-kbd">↓</kbd></span><span>Đổi đáp án</span>
+        <span class="keys"><kbd class="ds-kbd">←</kbd><kbd class="ds-kbd">→</kbd></span><span>Chuyển câu</span>
+        <span class="keys"><kbd class="ds-kbd">F</kbd></span><span>Đánh dấu xem lại</span>
+      </div>
     </aside>
     {% endif %}
   </main>
 
+  {% if aqs %}
+  <nav class="quiz-mobile-bar" aria-label="Điều hướng nhanh">
+    <button type="button" id="mb-prev" class="btn btn-outline" aria-label="Câu trước">←</button>
+    <button type="button" id="mb-palette" class="btn btn-ghost mb-progress" aria-controls="quiz-sidebar">
+      <span><strong id="mb-current">Câu 1 / {{ aqs|length }}</strong><span id="mb-answered">0 đã làm</span></span>
+    </button>
+    <button type="button" id="mb-next" class="btn btn-outline" aria-label="Câu tiếp">→</button>
+    <button type="button" id="mb-submit" class="btn btn-primary">Nộp bài</button>
+  </nav>
+  {% endif %}
+
   <!-- Pre-Submit Verification Modal -->
-  <div id="submit-modal" class="modal-backdrop" role="dialog" aria-modal="true">
+  <div id="submit-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="submit-modal-title">
     <div class="modal-card">
-      <h2>Kiểm tra trước khi nộp bài</h2>
-      <p style="font-size:14px; color:var(--text-muted)">Vui lòng rà soát số câu đã làm và các câu còn bỏ trống trước khi chấm điểm.</p>
+      <h2 id="submit-modal-title">Kiểm tra trước khi nộp bài</h2>
+      <p class="modal-lead">Vui lòng rà soát số câu đã làm và các câu còn bỏ trống trước khi chấm điểm.</p>
       <div class="modal-stats">
         <div class="modal-stat">
           <strong id="modal-answered-count">0</strong>
           <span>Đã trả lời</span>
         </div>
-        <div class="modal-stat">
-          <strong id="modal-unanswered-count" style="color:var(--danger)">0</strong>
+        <div class="modal-stat is-danger">
+          <strong id="modal-unanswered-count">0</strong>
           <span>Chưa trả lời</span>
         </div>
-        <div class="modal-stat">
-          <strong id="modal-flagged-count" style="color:var(--flag)">0</strong>
+        <div class="modal-stat is-flag">
+          <strong id="modal-flagged-count">0</strong>
           <span>Đánh dấu xem lại</span>
         </div>
       </div>
       <div id="modal-unanswered-wrap" style="margin-top:12px; display:none;">
-        <div style="font-size:13px; font-weight:700; color:var(--danger)">Câu chưa làm (bấm để chuyển nhanh):</div>
+        <div class="modal-section-title is-danger">Câu chưa làm (bấm để chuyển nhanh):</div>
         <div id="modal-unanswered-chips" class="jump-chips"></div>
       </div>
       <div id="modal-flagged-wrap" style="margin-top:12px; display:none;">
-        <div style="font-size:13px; font-weight:700; color:#b45309">Câu đã đánh dấu xem lại:</div>
+        <div class="modal-section-title is-flag">Câu đã đánh dấu xem lại:</div>
         <div id="modal-flagged-chips" class="jump-chips"></div>
       </div>
       <div class="modal-actions">
@@ -731,10 +229,10 @@
   </div>
 
   <!-- Auto-submit Timeout Overlay -->
-  <div id="timeout-overlay" class="modal-backdrop" role="alertdialog" aria-modal="true">
+  <div id="timeout-overlay" class="modal-backdrop" role="alertdialog" aria-modal="true" aria-labelledby="timeout-title">
     <div class="modal-card" style="text-align:center;">
-      <h2>⏱️ Đã hết thời gian làm bài!</h2>
-      <p style="margin:12px 0; color:var(--text-muted)">Hệ thống đang tự động thu bài, lưu đáp án cuối cùng và chấm điểm cho bạn...</p>
+      <h2 id="timeout-title">⏱️ Đã hết thời gian làm bài!</h2>
+      <p class="modal-lead" style="margin:12px 0;">Hệ thống đang tự động thu bài, lưu đáp án cuối cùng và chấm điểm cho bạn...</p>
     </div>
   </div>
 
@@ -744,6 +242,7 @@
       assessmentId: {{ assessment.id }},
       totalQuestions: {{ aqs|length }},
       remainingSeconds: {{ remaining_seconds }},
+      durationSeconds: {{ (assessment.duration_minutes or 0) * 60 }},
       saveUrl: {{ url_for('library.save_attempt_answers', attempt_id=attempt.id)|tojson if attempt else 'null' }},
       submitUrl: {{ url_for('library.submit_attempt', attempt_id=attempt.id)|tojson if attempt else 'null' }},
       savedAnswers: {{ saved_answers|tojson }}

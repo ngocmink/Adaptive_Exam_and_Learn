@@ -4,9 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Kết quả bài thi | {{ assessment.title }}</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto+Slab:wght@600;700&family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  {% include "partials/_ds_head.html" %}
   <script>
     window.MathJax = {
       tex: {
@@ -19,12 +17,12 @@
   <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
   <style>
     :root {
-      --primary: #4d4ca2;
-      --primary-hover: #3d3c88;
-      --primary-light: #f0f0fa;
-      --accent: #26264a;
-      --text: #24233a;
-      --text-muted: #55536f;
+      --primary: var(--ds-navy-800, #1a3667);
+      --primary-hover: var(--ds-navy-900, #13284d);
+      --primary-light: var(--ds-navy-50, #eff3fa);
+      --accent: var(--ds-navy-900, #13284d);
+      --text: var(--ds-color-text, #1b2333);
+      --text-muted: var(--ds-color-text-muted, #4a5568);
       --bg: #f8f9fd;
       --card-bg: #ffffff;
       --border: #e2e1ef;
@@ -37,7 +35,7 @@
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      font-family: 'Work Sans', system-ui, -apple-system, sans-serif;
+      font-family: var(--ds-font-sans, 'Be Vietnam Pro', system-ui, -apple-system, sans-serif);
       background: var(--bg);
       color: var(--text);
       line-height: 1.6;

@@ -5,143 +5,194 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="csrf-token" content="{{ csrf_token() }}">
   <title>Không gian học tập | VISE</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='asset/reset.css') }}">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=ADLaM+Display&family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&family=Nunito:ital,wght@0,200..1000;1,200..1000&family=Roboto+Slab:wght@100..900&family=Space+Grotesk:wght@300..700&family=Taviraj:ital,wght@0,100..900;1,100..900&family=Work+Sans:wght@100..900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="{{ url_for('static', filename='asset/style.css') }}">
+  {% include "partials/_ds_head.html" %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='asset/learner.css') }}">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js" defer></script>
+  <script src="{{ url_for('static', filename='js/chart-theme.js') }}" defer></script>
   <script>
-    window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$']] }, svg: { fontCache: 'global' } };
+    window.MathJax = {
+      tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$']] },
+      svg: { fontCache: 'global' }
+    };
   </script>
   <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
 </head>
-<body class="learner-account">
-  <header class="header fixed">
-    <div class="main-content">
-      <div class="body account-header">
-        <a class="weblogo" href="{{ url_for('home_page') }}" aria-label="VISE - Trang chủ">
-          <img src="{{ url_for('static', filename='images/Untitled (1440 x 1024 px) 1.svg') }}" alt="VISE" class="img">
-        </a>
-        <nav class="nav" aria-label="Điều hướng chính">
-          <ul>
-            <li><a href="#about">Về chúng tôi</a></li>
-            <li><a href="#courses">Khóa học</a></li>
-            <li><a href="#method">Phương pháp</a></li>
-            <li><a href="#roadmap">Lộ trình</a></li>
-            <li><a href="#courses">Tài liệu</a></li>
-            <li><a href="{{ url_for('library.practice_page') }}">Luyện tập thích ứng</a></li>
-            <li><a href="{{ url_for('notebook.mistakes_page') }}">Sổ tay lỗi sai</a></li>
-            <li><a href="{{ url_for('library.history_page') }}">Lịch sử làm bài</a></li>
-          </ul>
-        </nav>
-        <div class="logo-container" aria-label="Đơn vị đồng hành">
-          <img src="{{ url_for('static', filename='images/samsung logo.svg') }}" alt="Samsung" class="img samsung-logo">
-          <img src="{{ url_for('static', filename='images/Logo ĐH Bách Khoa Hà Nội-HUST (1).svg') }}" alt="Đại học Bách khoa Hà Nội" class="img university-logo">
-        </div>
-        <div class="account-user">
-          <span class="welcome-message">Xin chào, {{ user.full_name }}</span>
-          {% if user.role in ['admin', 'teacher'] %}
-            <a href="{{ url_for('admin.admin_page') }}" class="account-admin-link">Trang Quản trị</a>
-          {% endif %}
-          <button id="logout-button" class="account-logout" type="button">Đăng xuất</button>
-        </div>
-      </div>
-    </div>
-  </header>
+<body class="ds learner-account">
+  {% with active_nav='account' %}{% include "partials/_learner_appbar.html" %}{% endwith %}
 
-  <main class="main">
-    <section class="hero">
-      <div class="main-content">
-        <h1 class="heading1">Lộ trình học tối ưu</h1>
-        <h2 class="heading2">Trí tuệ nhân tạo cá nhân hóa học tập.</h2>
-        <p class="desc">Công nghệ của chúng tôi hỗ trợ đánh giá nhanh chóng và chính xác, giúp bạn học tập theo lộ trình phù hợp với mục tiêu của mình.</p>
-      </div>
-    </section>
-    <div class="random-img" aria-hidden="true">
-      <img src="{{ url_for('static', filename='images/pic.jpg') }}" alt="" class="img1">
-    </div>
-
-    <section class="course-selection" id="courses" aria-labelledby="course-title">
-      <h1 class="title" id="course-title">Kho học tập của bạn</h1>
-      <div class="learner-library">
-        <div class="learner-toolbar">
-          <label class="learner-subject-label" for="subject-filter">Chủ đề bài học</label>
-          <select id="subject-filter" aria-label="Lọc theo bài học hoặc chủ đề">
-            <option value="">Tất cả chủ đề</option>
-          </select>
-          <div class="learner-search-wrapper">
-            <input type="search" id="content-search" class="learner-search-input" placeholder="Tìm kiếm tài liệu, đề thi..." aria-label="Tìm kiếm nội dung">
-          </div>
-          <div class="learner-tabs" role="tablist" aria-label="Loại nội dung">
-            <button class="learner-tab active" id="materials-tab" type="button" role="tab" aria-selected="true" data-kind="materials">Tài liệu</button>
-            {% if user.role == 'student' %}
-            <button class="learner-tab" id="favorites-tab" type="button" role="tab" aria-selected="false" data-kind="favorites">Yêu thích</button>
-            {% endif %}
-            <button class="learner-tab" id="assessments-tab" type="button" role="tab" aria-selected="false" data-kind="assessments">Đề ôn tập</button>
-            <button class="learner-tab" id="history-tab" type="button" role="tab" aria-selected="false" data-kind="history">Lịch sử làm bài</button>
-            <a class="learner-tab" href="{{ url_for('library.practice_page') }}" style="text-decoration:none;display:inline-flex;align-items:center;">🎯 Luyện thích ứng</a>
-            <a class="learner-tab" href="{{ url_for('notebook.mistakes_page') }}" style="text-decoration:none;display:inline-flex;align-items:center;">📒 Sổ tay lỗi sai</a>
+  <main id="main-content">
+    <section class="learner-hero">
+      <div class="ds-container learner-hero-grid">
+        <div class="learner-hero-copy">
+          <span class="ds-eyebrow">Không gian học tập cá nhân hóa</span>
+          <h1 class="learner-hero-title">Lộ trình học tối ưu cho <span>{{ user.full_name }}</span></h1>
+          <p class="learner-hero-desc">
+            Ôn tập tài liệu lý thuyết, kiểm tra năng lực theo chủ đề và luyện tập thích ứng với hệ thống gợi ý bài học dựa trên kết quả thực tế của bạn.
+          </p>
+          <div class="learner-hero-actions">
+            <a href="#courses" class="ds-btn ds-btn-primary">Khám phá kho học tập</a>
+            <a href="{{ url_for('library.practice_page') }}" class="ds-btn ds-btn-accent">🎯 Luyện tập thích ứng</a>
+            <a href="{{ url_for('library.history_page') }}" class="ds-btn ds-btn-secondary">Xem lịch sử &amp; thống kê</a>
           </div>
         </div>
-        <p id="subject-message" class="learner-subject-message" role="status" aria-live="polite"></p>
-        <p id="account-message" class="learner-message" role="status" aria-live="polite">Đang tải nội dung học tập…</p>
-        <div id="account-cards" class="learner-cards" aria-live="polite"></div>
-        <nav id="account-pagination" class="learner-pagination" aria-label="Phân trang" aria-live="polite"></nav>
+
+        <aside class="learner-overview-card" aria-label="Tổng quan tiến độ học tập">
+          <div class="learner-overview-head">
+            <span class="learner-overview-title">Tiến độ làm bài của bạn</span>
+            <a href="{{ url_for('library.history_page') }}" class="ds-badge ds-badge-primary" style="text-decoration:none;">Chi tiết →</a>
+          </div>
+          <div class="learner-mini-kpis" id="account-kpi-strip" aria-busy="true">
+            <div class="learner-mini-kpi">
+              <div class="learner-mini-kpi-label">Đã hoàn thành</div>
+              <div class="learner-mini-kpi-val" id="acc-kpi-completed">--</div>
+            </div>
+            <div class="learner-mini-kpi">
+              <div class="learner-mini-kpi-label">Điểm TB</div>
+              <div class="learner-mini-kpi-val" id="acc-kpi-avg">--</div>
+            </div>
+            <div class="learner-mini-kpi">
+              <div class="learner-mini-kpi-label">Tỷ lệ đạt</div>
+              <div class="learner-mini-kpi-val" id="acc-kpi-pass">--</div>
+            </div>
+            <div class="learner-mini-kpi">
+              <div class="learner-mini-kpi-label">Cao nhất</div>
+              <div class="learner-mini-kpi-val" id="acc-kpi-best">--</div>
+            </div>
+          </div>
+          <div class="learner-mini-chart-wrap">
+            <div id="acc-chart-skeleton" class="ds-skeleton" style="width:100%;height:100%;"></div>
+            <canvas id="account-progress-chart" aria-label="Biểu đồ điểm số các lần làm bài gần đây" style="display:none;"></canvas>
+            <div id="acc-chart-empty" class="learner-mini-chart-empty" style="display:none;">
+              <span>Bạn chưa có bài thi hoàn thành để hiển thị biểu đồ tiến độ.</span>
+              <button type="button" id="acc-start-first-quiz" class="ds-btn ds-btn-soft ds-btn-sm">Chọn đề ngay</button>
+            </div>
+          </div>
+        </aside>
       </div>
     </section>
 
-    <section class="about" id="about" aria-label="Về VISE">
-      <img src="{{ url_for('static', filename='images/Group 13.png') }}" alt="Giới thiệu về VISE" class="img">
-    </section>
-    <section class="plan" id="roadmap">
-      <p>Lộ trình học tập tối ưu</p>
-      <img src="{{ url_for('static', filename='images/Lộ trình học tối ưu.svg') }}" alt="Minh họa lộ trình học tập" class="img">
-    </section>
-    <div class="spaceline" id="method">
-      <img src="{{ url_for('static', filename='images/Frame 9 1.svg') }}" alt="" class="img">
-    </div>
-    <section class="why">
-      <p>Tại sao chọn chúng tôi?</p>
-      <img src="{{ url_for('static', filename='images/Tại sao chọn chúng tôi.svg') }}" alt="Ưu điểm của VISE" class="img">
-    </section>
-    <section class="faqs">
-      <div class="main-content">
-        <div class="heading">
-          <h2 class="title">FAQs</h2>
-          <div class="border1"></div><div class="line1"></div><div class="border2"></div>
-          <p class="subtitle">Bạn hỏi - Chúng tôi trả lời!</p>
+    <section class="learner-section" id="courses" aria-labelledby="course-title">
+      <div class="ds-container">
+        <div class="learner-section-head">
+          <div>
+            <span class="ds-eyebrow">Thư viện học liệu &amp; đánh giá</span>
+            <h2 class="ds-page-title" id="course-title">Kho học tập của bạn</h2>
+          </div>
         </div>
-        <div class="question faqs">
-          <details class="qbox">
-            <summary class="q1">Các bạn cung cấp những khóa học nào?</summary>
-            <p class="answer">Chúng tôi cung cấp tài liệu và bài ôn tập cho các môn học. Hãy chọn môn học trong kho để xem nội dung hiện có.</p>
+
+        <div class="learner-library-shell">
+          <div class="learner-toolbar">
+            <div class="learner-filter-group">
+              <label class="ds-visually-hidden" for="subject-filter">Chủ đề bài học</label>
+              <select id="subject-filter" class="ds-select" aria-label="Lọc theo bài học hoặc chủ đề">
+                <option value="">Tất cả môn &amp; chủ đề</option>
+              </select>
+            </div>
+
+            <div class="learner-search-wrapper">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+              <input type="search" id="content-search" class="ds-input learner-search-input" placeholder="Tìm kiếm tài liệu, đề thi..." aria-label="Tìm kiếm nội dung">
+            </div>
+
+            <div class="learner-tabs" role="tablist" aria-label="Loại nội dung">
+              <button class="learner-tab active" id="materials-tab" type="button" role="tab" aria-selected="true" data-kind="materials">Tài liệu</button>
+              {% if user.role == 'student' %}
+              <button class="learner-tab" id="favorites-tab" type="button" role="tab" aria-selected="false" data-kind="favorites">♥ Yêu thích</button>
+              {% endif %}
+              <button class="learner-tab" id="assessments-tab" type="button" role="tab" aria-selected="false" data-kind="assessments">Đề ôn tập</button>
+              <button class="learner-tab" id="history-tab" type="button" role="tab" aria-selected="false" data-kind="history">Lịch sử làm bài</button>
+              <a class="learner-tab learner-tab-practice" href="{{ url_for('library.practice_page') }}">🎯 Luyện thích ứng</a>
+              <a class="learner-tab" href="{{ url_for('notebook.mistakes_page') }}">📒 Sổ tay lỗi sai</a>
+            </div>
+          </div>
+
+          <p id="subject-message" class="learner-subject-message" role="status" aria-live="polite"></p>
+          <p id="account-message" class="learner-message" role="status" aria-live="polite"></p>
+
+          <div id="account-cards" class="learner-cards" aria-live="polite" aria-busy="true">
+            {% for _ in range(4) %}
+            <div class="learner-card ds-skeleton-card" aria-hidden="true">
+              <div class="ds-skeleton ds-skeleton-line sm"></div>
+              <div class="ds-skeleton ds-skeleton-line lg"></div>
+              <div class="ds-skeleton ds-skeleton-line" style="width:92%"></div>
+              <div class="ds-skeleton ds-skeleton-line" style="width:75%"></div>
+              <div class="ds-skeleton ds-skeleton-pill"></div>
+            </div>
+            {% endfor %}
+          </div>
+
+          <nav id="account-pagination" class="learner-pagination" aria-label="Phân trang" aria-live="polite"></nav>
+        </div>
+      </div>
+    </section>
+
+    <section class="learner-section" id="roadmap" aria-labelledby="roadmap-title" style="padding-top:0;">
+      <div class="ds-container">
+        <div class="learner-section-head" id="method">
+          <div>
+            <span class="ds-eyebrow">Phương pháp học tập</span>
+            <h2 class="ds-card-title" id="roadmap-title">Ba bước làm chủ kiến thức trên VISE</h2>
+          </div>
+        </div>
+        <div class="learner-pillars" id="about">
+          <article class="learner-pillar">
+            <span class="learner-pillar-num">01</span>
+            <h3>Đọc hiểu tài liệu cốt lõi</h3>
+            <p>Mỗi bài học đi kèm tài liệu PDF chọn lọc theo mức độ khó từ cơ bản đến nâng cao để nắm chắc định nghĩa và công thức.</p>
+          </article>
+          <article class="learner-pillar">
+            <span class="learner-pillar-num">02</span>
+            <h3>Kiểm tra &amp; lưu tự động</h3>
+            <p>Làm đề ôn tập có bấm giờ, tự động lưu đáp án theo thời gian thực và xem lời giải chi tiết ngay sau khi nộp bài.</p>
+          </article>
+          <article class="learner-pillar">
+            <span class="learner-pillar-num">03</span>
+            <h3>Luyện tập thích ứng thông minh</h3>
+            <p>Thuật toán thích ứng tự động điều chỉnh độ khó câu hỏi và gợi ý tài liệu bù đắp đúng chủ đề bạn còn yếu.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="learner-section" aria-labelledby="faq-title" style="padding-top:0;">
+      <div class="ds-container">
+        <div class="learner-section-head">
+          <div>
+            <span class="ds-eyebrow">Giải đáp nhanh</span>
+            <h2 class="ds-card-title" id="faq-title">Câu hỏi thường gặp</h2>
+          </div>
+        </div>
+        <div class="learner-faq-list">
+          <details class="learner-faq-item">
+            <summary>Các bạn cung cấp những khóa học nào?</summary>
+            <p>Chúng tôi cung cấp tài liệu PDF, đề ôn tập định kỳ và phiên luyện tập thích ứng cho các môn học đại cương và chuyên ngành. Hãy dùng bộ lọc môn học ở trên để khám phá.</p>
           </details>
-          <details class="qbox">
-            <summary class="q2">Tôi có thể chọn nội dung theo môn học không?</summary>
-            <p class="answer">Có. Dùng bộ lọc môn học trong kho học tập để xem tài liệu và đề ôn tập phù hợp.</p>
+          <details class="learner-faq-item">
+            <summary>Tôi có thể lọc nội dung theo từng bài học hoặc chủ đề không?</summary>
+            <p>Có. Chọn một môn học hoặc bài học cụ thể trong danh sách lọc, hoặc gõ từ khóa vào ô tìm kiếm để xem ngay tài liệu và đề ôn tập tương ứng.</p>
           </details>
-          <details class="qbox">
-            <summary class="q3">Tôi có thể học theo tốc độ riêng không?</summary>
-            <p class="answer">Bạn có thể xem lại tài liệu theo nhu cầu và chọn nội dung phù hợp với kế hoạch học tập của mình.</p>
+          <details class="learner-faq-item">
+            <summary>Nếu đang làm bài mà mất kết nối mạng thì sao?</summary>
+            <p>Đáp án của bạn luôn được lưu tạm trên trình duyệt và tự động đồng bộ lên máy chủ ngay khi kết nối mạng ổn định trở lại.</p>
           </details>
         </div>
-        <div class="footerline1"></div>
       </div>
     </section>
   </main>
 
-  <footer class="footer">
-    <div class="main-content">
-      <div class="footq">
-        <h2 class="footheading">Câu hỏi?</h2>
-        <p class="subheading">Bạn có góp ý giúp chúng tôi cải thiện việc giảng dạy và cách mọi người học toán không?</p>
+  <footer class="ds-footer">
+    <div class="ds-container ds-footer-inner">
+      <div>
+        <strong style="color:var(--ds-navy-900);">VISE — Hệ thống học tập &amp; khảo thí thích ứng</strong>
+        <div>Hỗ trợ đánh giá năng lực chính xác và gợi ý lộ trình ôn tập cá nhân hóa.</div>
       </div>
-      <div class="randomsth">
-        <img src="{{ url_for('static', filename='images/footerfig.svg') }}" alt="" class="img">
-        <p>Get in touch</p>
+      <div class="ds-footer-logos" aria-label="Đơn vị đồng hành">
+        <img src="{{ url_for('static', filename='images/samsung logo.svg') }}" alt="Samsung">
+        <img src="{{ url_for('static', filename='images/Logo ĐH Bách Khoa Hà Nội-HUST (1).svg') }}" alt="Đại học Bách khoa Hà Nội">
       </div>
     </div>
   </footer>
+
   <script>
     window.accountDashboardConfig = {
       subjectsUrl: {{ url_for('subjects_read.subjects')|tojson }},
@@ -153,6 +204,7 @@
       readingUrl: {{ url_for('library.reading_page')|tojson }},
       quizUrl: {{ url_for('library.quiz_page')|tojson }},
       attemptsUrl: {{ url_for('library.list_my_attempts')|tojson }},
+      summaryUrl: {{ url_for('library.my_attempts_summary')|tojson }},
       historyUrl: {{ url_for('library.history_page')|tojson }},
       logoutUrl: {{ url_for('auth.logout')|tojson }},
       loginUrl: {{ url_for('auth.login_page')|tojson }}
