@@ -6,7 +6,7 @@ Học viên báo lỗi các câu hỏi trắc nghiệm có vấn đề (sai đá
 
 | STT | Chức năng | Mô tả |
 |---|---|---|
-| 1 | Gửi báo lỗi | Nút **⚑ Báo lỗi** trên từng câu ở trang kết quả và sau khi trả lời trong luyện tập thích ứng; chọn loại lỗi + mô tả. |
+| 1 | Gửi báo lỗi | Nút **⚑ Báo lỗi** trên từng câu ở trang kết quả, trong Sổ tay lỗi sai và sau khi trả lời trong luyện tập thích ứng; chọn loại lỗi + mô tả. |
 | 2 | Xem báo lỗi của tôi | Trang `/reports`: trạng thái (Chờ xử lý / Đã sửa / Từ chối) và phản hồi của giáo viên. |
 | 3 | Hàng đợi báo lỗi (GV/Admin) | Trang `/admin/question-reports` (link “Báo lỗi câu hỏi” ở thanh bên Admin); lọc trạng thái, môn, loại lỗi; câu bị báo nhiều xếp trước. |
 | 4 | Xử lý báo lỗi | Đánh dấu **Đã sửa** / **Từ chối** kèm phản hồi; có thể áp dụng cho mọi báo lỗi đang chờ của cùng câu; mở lại khi cần. |
@@ -38,7 +38,8 @@ Tests: `tests/test_question_reports.py`.
 
 ## Kỹ thuật
 
-- Model `app/models/question_report.py`, migration `20261221_10_question_reports.py` (revises `20261116_01`).
+- Model `app/models/question_report.py`, migration `20261221_10_question_reports.py` (revises `20261221_03`, head hiện tại của `v2`).
 - Blueprint `app/reports/routes.py`.
 - UI: `js/question_report.js` (hộp thoại dùng chung), `templates/reports.html` + `js/reports.js`, `templates/admin_question_reports.html` + `js/admin_question_reports.js`.
+- Tích hợp **Sổ tay lỗi sai** (`v2`): nút ⚑ Báo lỗi trên từng thẻ câu trong `/mistakes` (`js/mistakes.js`, `templates/mistakes.html`).
 - Thay đổi nhỏ ở `templates/results.html` (nút báo lỗi, meta CSRF), `templates/practice.html` + `js/practice.js` (nút báo lỗi sau phản hồi), `templates/account.html` và `templates/admin_dashboard.html` (link).

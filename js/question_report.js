@@ -173,5 +173,5 @@
   injectStyles();
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", markPendingButtons);
   else markPendingButtons();
-  window.QuestionReport = { open, markSent };
+  window.QuestionReport = { open, markSent, markPending: markPendingButtons };
 })();
