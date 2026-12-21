@@ -19,20 +19,902 @@
   </script>
   <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
   <style>
-    body{font:16px system-ui,sans-serif;margin:0;color:#172033}header{padding:1rem 5%;background:#f4f7fb}
-    main{max-width:1000px;margin:2rem auto;padding:0 1rem}iframe{width:100%;height:75vh;border:1px solid #ddd}
+    :root {
+      --primary: #4d4ca2;
+      --primary-hover: #3d3c88;
+      --primary-light: #f0f0fa;
+      --accent: #26264a;
+      --text: #24233a;
+      --text-muted: #55536f;
+      --bg: #f6f7fc;
+      --card-bg: #ffffff;
+      --border: #e2e1ef;
+      --success: #1b8a4b;
+      --success-bg: #e7f6ed;
+      --danger: #d32f2f;
+      --danger-bg: #fef2f2;
+      --warning: #b45309;
+      --warning-bg: #fffbeb;
+      --info: #0369a1;
+      --info-bg: #e0f2fe;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Work Sans', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      padding-bottom: 56px;
+    }
+
+    header.reader-header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: #fff;
+      border-bottom: 1px solid var(--border);
+      box-shadow: 0 3px 14px rgba(36, 35, 58, 0.04);
+      padding: 13px 24px;
+    }
+    .header-inner {
+      max-width: 1340px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .header-links {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      flex-wrap: wrap;
+    }
+    .header-links a {
+      color: var(--primary);
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 14.5px;
+    }
+    .header-links a:hover {
+      color: var(--primary-hover);
+      text-decoration: underline;
+    }
+    .user-meta {
+      font-size: 14px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .role-pill {
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--primary-light);
+      color: var(--primary);
+    }
+
+    main.reader-container {
+      max-width: 1340px;
+      margin: 22px auto 0;
+      padding: 0 20px;
+    }
+
+    .breadcrumb {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 13.5px;
+      color: var(--text-muted);
+      margin-bottom: 16px;
+    }
+    .breadcrumb a {
+      color: var(--primary);
+      text-decoration: none;
+      font-weight: 600;
+    }
+    .breadcrumb a:hover { text-decoration: underline; }
+    .breadcrumb-sep { color: #9ea0b8; }
+
+    .reader-workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 355px;
+      gap: 22px;
+      align-items: start;
+    }
+
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: 0 6px 22px rgba(36, 35, 58, 0.04);
+    }
+
+    .doc-hero {
+      padding: 22px 24px;
+      margin-bottom: 18px;
+    }
+    .badges-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 11px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 700;
+      background: var(--primary-light);
+      color: var(--primary);
+    }
+    .badge-neutral { background: #eef2f6; color: #334155; }
+    .badge-easy { background: var(--success-bg); color: var(--success); }
+    .badge-medium { background: var(--info-bg); color: var(--info); }
+    .badge-hard { background: var(--warning-bg); color: var(--warning); }
+    .badge-advanced { background: var(--danger-bg); color: var(--danger); }
+
+    .doc-hero h1 {
+      font-family: 'Roboto Slab', serif;
+      font-size: clamp(22px, 2.8vw, 29px);
+      color: var(--accent);
+      line-height: 1.3;
+      margin-bottom: 8px;
+    }
+    .doc-desc {
+      color: var(--text-muted);
+      font-size: 15px;
+      margin-bottom: 16px;
+    }
+
+    .action-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding-top: 14px;
+      border-top: 1px solid #efeff7;
+    }
+    .toolbar-group {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 9px 16px;
+      border-radius: 10px;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: all 0.16s ease;
+      white-space: nowrap;
+    }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+    }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+    .btn-outline {
+      background: #fff;
+      color: var(--text);
+      border-color: var(--border);
+    }
+    .btn-outline:hover:not(:disabled) {
+      background: #f4f4fb;
+      border-color: #c7c6e4;
+      color: var(--primary);
+    }
+    .btn-accent {
+      background: #eef2ff;
+      color: var(--primary);
+      border-color: #c7d2fe;
+    }
+    .btn-accent:hover:not(:disabled) {
+      background: #e0e7ff;
+    }
+    .btn-full { width: 100%; padding: 12px 18px; font-size: 15px; }
+
+    /* PDF Viewer Shell */
+    .viewer-shell {
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .viewer-shell.is-expanded {
+      position: fixed;
+      inset: 12px;
+      z-index: 300;
+      border-radius: 14px;
+      box-shadow: 0 24px 70px rgba(15, 23, 42, 0.35);
+    }
+    .viewer-chrome {
+      background: #1f2238;
+      color: #f8fafc;
+      padding: 11px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .viewer-file-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13.5px;
+      font-weight: 600;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.14);
+      color: #e2e8f0;
+    }
+    .status-pill.ready { background: #14532d; color: #bbf7d0; }
+    .status-pill.error-404 { background: #7f1d1d; color: #fecaca; }
+    .status-pill.error-503 { background: #78350f; color: #fde68a; }
+
+    .pdf-stage {
+      position: relative;
+      background: #eef1f7;
+      min-height: 600px;
+      height: 76vh;
+      display: flex;
+      flex-direction: column;
+    }
+    .viewer-shell:fullscreen .pdf-stage,
+    .viewer-shell.is-expanded .pdf-stage {
+      height: calc(100vh - 96px);
+      flex: 1;
+    }
+
+    #pdf-frame {
+      width: 100%;
+      height: 100%;
+      border: 0;
+      display: block;
+      background: #fff;
+    }
+
+    .pdf-loading {
+      position: absolute;
+      inset: 0;
+      background: rgba(246, 247, 252, 0.92);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      color: var(--text-muted);
+      font-weight: 600;
+      font-size: 14.5px;
+      z-index: 5;
+    }
+    .spinner {
+      width: 34px;
+      height: 34px;
+      border: 3.5px solid #d9d8ef;
+      border-top-color: var(--primary);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .pdf-error-panel {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 36px 24px;
+      background: linear-gradient(180deg, #fafafd 0%, #f3f4fb 100%);
+    }
+    .error-card-inner {
+      max-width: 540px;
+      width: 100%;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 30px 28px;
+      text-align: center;
+      box-shadow: 0 12px 32px rgba(36, 35, 58, 0.06);
+    }
+    .http-code-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 6px 16px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 13.5px;
+      letter-spacing: 0.4px;
+      margin-bottom: 14px;
+    }
+    .http-code-404, .http-code-400 {
+      background: var(--danger-bg);
+      color: var(--danger);
+      border: 1px solid #fecaca;
+    }
+    .http-code-503, .http-code-502, .http-code-401 {
+      background: var(--warning-bg);
+      color: var(--warning);
+      border: 1px solid #fde68a;
+    }
+    .error-card-inner h2 {
+      font-family: 'Roboto Slab', serif;
+      font-size: 22px;
+      color: var(--accent);
+      margin-bottom: 10px;
+    }
+    .error-card-inner p.error-msg {
+      color: var(--text);
+      font-size: 15px;
+      margin-bottom: 8px;
+    }
+    .error-card-inner p.error-hint {
+      color: var(--text-muted);
+      font-size: 13.5px;
+      margin-bottom: 22px;
+    }
+    .error-actions {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .viewer-footer {
+      padding: 10px 16px;
+      background: #fafafe;
+      border-top: 1px solid var(--border);
+      font-size: 13px;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .viewer-footer a {
+      color: var(--primary);
+      font-weight: 600;
+      text-decoration: none;
+    }
+    .viewer-footer a:hover { text-decoration: underline; }
+
+    /* Sidebar */
+    aside.reader-sidebar {
+      position: sticky;
+      top: 76px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .side-card {
+      padding: 20px;
+    }
+    .side-card-title {
+      font-family: 'Roboto Slab', serif;
+      font-size: 16.5px;
+      color: var(--accent);
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .practice-cta-card {
+      background: linear-gradient(155deg, #ffffff 0%, #f4f4fe 100%);
+      border: 1.5px solid #d4d3f1;
+    }
+    .practice-scope {
+      font-size: 13.5px;
+      color: var(--text-muted);
+      margin-bottom: 14px;
+    }
+    .practice-metrics {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .metric-box {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 10px 12px;
+    }
+    .metric-label {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 3px;
+    }
+    .metric-val {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--accent);
+    }
+    .secondary-cta-link {
+      display: block;
+      text-align: center;
+      margin-top: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--primary);
+      text-decoration: none;
+    }
+    .secondary-cta-link:hover { text-decoration: underline; }
+
+    .assessment-item {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 13px 14px;
+      background: #fafafd;
+      margin-bottom: 10px;
+    }
+    .assessment-item:last-child { margin-bottom: 0; }
+    .assessment-item-title {
+      font-weight: 700;
+      font-size: 14.5px;
+      color: var(--accent);
+      margin-bottom: 4px;
+    }
+    .assessment-item-meta {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      margin-bottom: 9px;
+    }
+    .assessment-item-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .match-tag {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--primary);
+      background: var(--primary-light);
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    .meta-list {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 8px 14px;
+      font-size: 13.5px;
+    }
+    .meta-list dt {
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+    .meta-list dd {
+      color: var(--accent);
+      font-weight: 600;
+      text-align: right;
+    }
+
+    .lessons-block {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid #efeff7;
+    }
+    .lessons-label {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+    .lesson-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+    .lesson-chip {
+      display: inline-flex;
+      align-items: center;
+      padding: 5px 10px;
+      border-radius: 8px;
+      background: var(--primary-light);
+      color: var(--primary);
+      text-decoration: none;
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+    .lesson-chip:hover { background: #e3e2f8; }
+    .objectives-box {
+      margin-top: 10px;
+      padding: 10px 12px;
+      background: #f8f9fe;
+      border-left: 3px solid var(--primary);
+      border-radius: 6px;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .related-mat-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .related-mat-link {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      text-decoration: none;
+      background: #fafafd;
+      color: var(--accent);
+      transition: all 0.15s ease;
+    }
+    .related-mat-link:hover {
+      border-color: var(--primary);
+      background: var(--primary-light);
+    }
+    .related-mat-title {
+      font-size: 13.5px;
+      font-weight: 600;
+      line-height: 1.35;
+    }
+    .related-mat-diff {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    /* Full-page error view (400 / 404 / 503) */
+    .page-error-wrap {
+      max-width: 640px;
+      margin: 56px auto 0;
+      padding: 0 16px;
+    }
+    .page-error-card {
+      padding: 40px 32px;
+      text-align: center;
+    }
+    .page-error-big-code {
+      font-family: 'Roboto Slab', serif;
+      font-size: 56px;
+      font-weight: 700;
+      line-height: 1;
+      margin-bottom: 12px;
+      color: var(--accent);
+    }
+    .page-error-card h1 {
+      font-family: 'Roboto Slab', serif;
+      font-size: 25px;
+      color: var(--accent);
+      margin-bottom: 10px;
+    }
+    .page-error-card p.error-msg {
+      font-size: 15.5px;
+      color: var(--text);
+      margin-bottom: 8px;
+    }
+    .page-error-card p.error-hint {
+      font-size: 14px;
+      color: var(--text-muted);
+      margin-bottom: 24px;
+    }
+
+    .hidden { display: none !important; }
+
+    @media (max-width: 1020px) {
+      .reader-workspace {
+        grid-template-columns: 1fr;
+      }
+      aside.reader-sidebar {
+        position: static;
+      }
+      .pdf-stage {
+        height: 68vh;
+        min-height: 460px;
+      }
+    }
+    @media (max-width: 600px) {
+      .doc-hero { padding: 18px; }
+      .action-toolbar { flex-direction: column; align-items: stretch; }
+      .toolbar-group { width: 100%; }
+      .toolbar-group .btn { flex: 1; }
+      .pdf-stage { height: 60vh; min-height: 380px; }
+    }
   </style>
 </head>
 <body>
-  <header><a href="/account">← Quay lại kho học tập</a></header>
-  <main>
-    <h1>{{ material.title }}</h1>
-    {% if material.description %}<p>{{ material.description }}</p>{% endif %}
-    {% if material.file_url or material.storage_path %}
-      <iframe src="{{ url_for('library.material_file', material_id=material.id) }}" referrerpolicy="no-referrer" title="Tài liệu {{ material.title }}"></iframe>
-    {% else %}
-      <p>Tài liệu chưa có đường dẫn file.</p>
-    {% endif %}
-  </main>
+  <header class="reader-header">
+    <div class="header-inner">
+      <div class="header-links">
+        <a href="{{ url_for('library.learner_page') }}">← Kho học tập</a>
+        <a href="{{ url_for('library.practice_page') }}">Luyện tập thích ứng</a>
+        <a href="{{ url_for('library.history_page') }}">Lịch sử làm bài</a>
+        {% if user and user.role in ['admin', 'teacher'] %}
+          <a href="{{ url_for('admin.admin_page') }}">Trang Quản trị</a>
+        {% endif %}
+      </div>
+      {% if user %}
+        <div class="user-meta">
+          <span>Xin chào, <strong>{{ user.full_name }}</strong></span>
+          {% if user.role == 'admin' %}
+            <span class="role-pill">Quản trị viên</span>
+          {% elif user.role == 'teacher' %}
+            <span class="role-pill">Giảng viên</span>
+          {% endif %}
+        </div>
+      {% endif %}
+    </div>
+  </header>
+
+  {% if error_state %}
+    <main class="page-error-wrap">
+      <section id="reader-page-error" class="card page-error-card" role="alert" data-error-status="{{ error_state.status }}">
+        <span class="http-code-badge http-code-{{ error_state.status }}">HTTP {{ error_state.status }}</span>
+        <div class="page-error-big-code">{{ error_state.status }}</div>
+        <h1>{{ error_state.title }}</h1>
+        <p class="error-msg">{{ error_state.message }}</p>
+        {% if error_state.hint %}
+          <p class="error-hint">{{ error_state.hint }}</p>
+        {% endif %}
+        <div class="error-actions">
+          <a href="{{ url_for('library.learner_page') }}" class="btn btn-primary">← Quay lại kho học tập</a>
+          {% if error_state.status == 503 %}
+            <button type="button" class="btn btn-outline" onclick="window.location.reload()">↻ Thử tải lại</button>
+          {% endif %}
+          <a href="{{ url_for('library.practice_page') }}" class="btn btn-accent">🎯 Luyện tập thích ứng</a>
+        </div>
+      </section>
+    </main>
+  {% else %}
+    <main class="reader-container">
+      <nav class="breadcrumb" aria-label="Đường dẫn tài liệu">
+        <a href="{{ url_for('library.learner_page') }}">Kho học tập</a>
+        <span class="breadcrumb-sep">›</span>
+        <a href="{{ url_for('library.learner_page') }}?subject_id={{ material.subject_id }}#courses">{{ material.subject.code }} — {{ material.subject.name }}</a>
+        {% if reader.primary_lesson %}
+          <span class="breadcrumb-sep">›</span>
+          <a href="{{ url_for('library.learner_page') }}?lesson_id={{ reader.primary_lesson.id }}#courses">{{ reader.primary_lesson.code }}</a>
+        {% endif %}
+        <span class="breadcrumb-sep">›</span>
+        <span>{{ reader.display_title }}</span>
+      </nav>
+
+      <div class="reader-workspace">
+        <div class="reader-main-col">
+          <section class="card doc-hero">
+            <div class="badges-row">
+              <span class="badge">{{ material.subject.code }} · {{ material.subject.name }}</span>
+              {% set diff_class = 'badge-easy' if reader.difficulty_value <= 3.5 else ('badge-medium' if reader.difficulty_value <= 6.5 else ('badge-hard' if reader.difficulty_value <= 8.5 else 'badge-advanced')) %}
+              <span class="badge {{ diff_class }}">Độ khó {{ reader.difficulty_display }}/10 · {{ reader.difficulty_tier }}</span>
+              <span class="badge badge-neutral">{{ reader.source_label }}</span>
+              {% if reader.created_at_display %}
+                <span class="badge badge-neutral">Ngày tạo: {{ reader.created_at_display }}</span>
+              {% endif %}
+            </div>
+
+            <h1>{{ reader.display_title }}</h1>
+            {% if material.description %}
+              <p class="doc-desc">{{ material.description }}</p>
+            {% endif %}
+
+            <div class="action-toolbar">
+              <div class="toolbar-group">
+                <a id="btn-open-new-tab" href="{{ reader.file_url }}" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" class="btn btn-outline">↗ Mở tab mới</a>
+                <a id="btn-download-pdf" href="{{ reader.download_url }}" download="{{ reader.download_filename }}" referrerpolicy="no-referrer" class="btn btn-primary">⬇ Tải PDF</a>
+                <button id="btn-fullscreen" type="button" class="btn btn-outline">⛶ Toàn màn hình</button>
+                <button id="btn-reload-pdf" type="button" class="btn btn-outline">↻ Tải lại</button>
+              </div>
+              <div class="toolbar-group">
+                <a id="btn-toolbar-practice" href="{{ reader.practice_cta.url }}" class="btn btn-accent">🎯 Luyện tập ngay</a>
+              </div>
+            </div>
+          </section>
+
+          <section id="pdf-viewer-shell" class="card viewer-shell" aria-label="Trình đọc tài liệu PDF">
+            <div class="viewer-chrome">
+              <div class="viewer-file-label">
+                <span>📄</span>
+                <span>{{ reader.download_filename }}</span>
+              </div>
+              {% if reader.initial_file_error %}
+                <span id="pdf-status-pill" class="status-pill error-{{ reader.initial_file_error.status }}">
+                  ⚠ Lỗi HTTP {{ reader.initial_file_error.status }}
+                </span>
+              {% else %}
+                <span id="pdf-status-pill" class="status-pill">Đang kiểm tra tệp...</span>
+              {% endif %}
+            </div>
+
+            <div class="pdf-stage">
+              <div id="pdf-loading-overlay" class="pdf-loading {% if reader.initial_file_error %}hidden{% endif %}" role="status" aria-live="polite">
+                <div class="spinner" aria-hidden="true"></div>
+                <span>Đang tải tài liệu PDF bảo mật…</span>
+              </div>
+
+              <div id="pdf-error-state" class="pdf-error-panel {% if not reader.initial_file_error %}hidden{% endif %}" role="alert" aria-live="assertive">
+                <div class="error-card-inner">
+                  {% set init_err = reader.initial_file_error %}
+                  <span id="pdf-error-code" class="http-code-badge {% if init_err %}http-code-{{ init_err.status }}{% else %}http-code-503{% endif %}">
+                    {% if init_err %}HTTP {{ init_err.status }}{% else %}Lỗi tải PDF{% endif %}
+                  </span>
+                  <h2 id="pdf-error-title">{{ init_err.title if init_err else 'Không thể hiển thị tài liệu PDF' }}</h2>
+                  <p id="pdf-error-message" class="error-msg">{{ init_err.message if init_err else 'Đã xảy ra lỗi khi tải tệp PDF.' }}</p>
+                  <p id="pdf-error-hint" class="error-hint">{{ init_err.hint if init_err else 'Vui lòng thử tải lại hoặc mở ở tab mới.' }}</p>
+                  <div class="error-actions">
+                    <button id="btn-retry-pdf" type="button" class="btn btn-primary">↻ Thử tải lại PDF</button>
+                    <a id="btn-error-open-tab" href="{{ reader.file_url }}" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" class="btn btn-outline">↗ Mở tab mới</a>
+                    <a id="btn-error-login" href="{{ url_for('auth.login_page') }}" class="btn btn-primary hidden">Đăng nhập lại</a>
+                    <a href="{{ reader.practice_cta.url }}" class="btn btn-accent">🎯 Luyện tập ngay</a>
+                  </div>
+                </div>
+              </div>
+
+              <iframe
+                id="pdf-frame"
+                {% if not reader.initial_file_error %}src="{{ reader.file_url }}"{% endif %}
+                data-src="{{ reader.file_url }}"
+                class="{% if reader.initial_file_error %}hidden{% endif %}"
+                referrerpolicy="no-referrer"
+                title="Tài liệu {{ reader.display_title }}"
+              ></iframe>
+            </div>
+
+            <div class="viewer-footer">
+              <span>Nếu trình duyệt không hiển thị PDF nhúng, hãy dùng <a href="{{ reader.file_url }}" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">Mở tab mới</a> hoặc <a href="{{ reader.download_url }}" download="{{ reader.download_filename }}" referrerpolicy="no-referrer">Tải PDF</a>.</span>
+              <span>Truy cập xác thực · Không lưu cache công khai</span>
+            </div>
+          </section>
+        </div>
+
+        <aside class="reader-sidebar" aria-label="Thông tin tài liệu và luyện tập">
+          <section id="practice-cta-card" class="card side-card practice-cta-card">
+            <h2 class="side-card-title">🎯 Luyện tập thích ứng</h2>
+            <p class="practice-scope">
+              Củng cố kiến thức vừa đọc với câu hỏi tự điều chỉnh độ khó cho <strong>{{ reader.practice_cta.scope_label }}</strong>.
+            </p>
+            <div class="practice-metrics">
+              <div class="metric-box">
+                <div class="metric-label">Trình độ hiện tại</div>
+                <div class="metric-val">{{ reader.practice_cta.user_level }}/10 · {{ reader.practice_cta.user_tier }}</div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-label">Câu hỏi khả dụng</div>
+                <div class="metric-val">{{ reader.practice_cta.available_questions }} câu</div>
+              </div>
+            </div>
+            <a id="btn-sidebar-practice" href="{{ reader.practice_cta.url }}" class="btn btn-primary btn-full">
+              Bắt đầu luyện tập ngay →
+            </a>
+            {% if reader.practice_cta.is_lesson_scoped and reader.practice_cta.subject_questions > reader.practice_cta.available_questions %}
+              <a href="{{ url_for('library.practice_page', subject_id=material.subject_id) }}" class="secondary-cta-link">
+                Hoặc luyện toàn môn {{ material.subject.name }} ({{ reader.practice_cta.subject_questions }} câu)
+              </a>
+            {% endif %}
+          </section>
+
+          <section class="card side-card">
+            <h2 class="side-card-title">📝 Đề kiểm tra &amp; ôn tập</h2>
+            {% if reader.related_assessments %}
+              {% for assess in reader.related_assessments %}
+                <article class="assessment-item">
+                  <div class="assessment-item-title">{{ assess.title }}</div>
+                  <div class="assessment-item-meta">
+                    {{ assess.type_label }} · {{ assess.question_count }} câu · {{ assess.duration_minutes }} phút · Đạt {{ assess.pass_score }}%
+                  </div>
+                  <div class="assessment-item-foot">
+                    <span class="match-tag">{{ assess.match_reason }}</span>
+                    <a href="{{ assess.quiz_url }}" class="btn btn-outline" style="padding:5px 12px;font-size:13px;">Làm bài →</a>
+                  </div>
+                </article>
+              {% endfor %}
+            {% else %}
+              <p style="font-size:13.5px;color:var(--text-muted);margin-bottom:12px;">
+                Chưa có đề kiểm tra riêng gắn với tài liệu này. Bạn có thể khám phá thêm trong kho học tập.
+              </p>
+              <a href="{{ reader.library_filter_url }}" class="btn btn-outline btn-full" style="font-size:13.5px;">Xem kho học tập môn này</a>
+            {% endif %}
+          </section>
+
+          <section class="card side-card">
+            <h2 class="side-card-title">ℹ️ Thông tin tài liệu</h2>
+            <dl class="meta-list">
+              <dt>Môn học</dt>
+              <dd>{{ material.subject.name }}</dd>
+              <dt>Mã môn</dt>
+              <dd>{{ material.subject.code }}</dd>
+              <dt>Độ khó</dt>
+              <dd>{{ reader.difficulty_display }}/10 ({{ reader.difficulty_tier }})</dd>
+              <dt>Nguồn tệp</dt>
+              <dd>{{ reader.source_label }}</dd>
+              {% if reader.created_at_display %}
+                <dt>Ngày tạo</dt>
+                <dd>{{ reader.created_at_display }}</dd>
+              {% endif %}
+            </dl>
+
+            {% if reader.lessons %}
+              <div class="lessons-block">
+                <div class="lessons-label">Bài học liên kết</div>
+                <div class="lesson-chips">
+                  {% for lesson in reader.lessons %}
+                    <a href="{{ lesson.filter_url }}" class="lesson-chip">{{ lesson.code }}: {{ lesson.title }}</a>
+                  {% endfor %}
+                </div>
+                {% for lesson in reader.lessons %}
+                  {% if lesson.objectives %}
+                    <div class="objectives-box">
+                      <strong>Mục tiêu ({{ lesson.code }}):</strong> {{ lesson.objectives }}
+                    </div>
+                  {% endif %}
+                {% endfor %}
+              </div>
+            {% endif %}
+          </section>
+
+          {% if reader.related_materials %}
+            <section class="card side-card">
+              <h2 class="side-card-title">📚 Tài liệu liên quan</h2>
+              <div class="related-mat-list">
+                {% for rel in reader.related_materials %}
+                  <a href="{{ rel.reading_url }}" class="related-mat-link">
+                    <span class="related-mat-title">
+                      {{ rel.title }}
+                      {% if rel.same_lesson %}<span class="match-tag" style="margin-left:5px;">Cùng bài</span>{% endif %}
+                    </span>
+                    <span class="related-mat-diff">{{ rel.difficulty_display }}/10</span>
+                  </a>
+                {% endfor %}
+              </div>
+            </section>
+          {% endif %}
+        </aside>
+      </div>
+    </main>
+
+    <script>
+      window.materialReaderConfig = {
+        materialId: {{ material.id|tojson }},
+        fileUrl: {{ reader.file_url|tojson }},
+        downloadUrl: {{ reader.download_url|tojson }},
+        loginUrl: {{ url_for('auth.login_page')|tojson }},
+        hasInitialError: {{ (reader.initial_file_error is not none)|tojson }},
+        initialError: {{ reader.initial_file_error|tojson }}
+      };
+    </script>
+    <script src="{{ url_for('static', filename='js/material_reader.js') }}" defer></script>
+  {% endif %}
 </body>
 </html>
