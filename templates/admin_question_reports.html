@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <title>Báo lỗi câu hỏi | VISE</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto+Slab:wght@600;700&family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #4d4ca2; --primary-hover: #3d3c88; --primary-light: #f0f0fa;
+      --accent: #26264a; --text: #24233a; --text-muted: #55536f;
+      --bg: #f6f7fc; --border: #e2e1ef;
+      --success: #1b8a4b; --success-bg: #e7f6ed;
+      --danger: #d32f2f; --danger-bg: #fef2f2;
+      --warning: #b45309; --warning-bg: #fffbeb;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Work Sans', system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; padding-bottom: 60px; }
+    header { background: #fff; border-bottom: 1px solid var(--border); padding: 14px 24px; box-shadow: 0 2px 10px rgba(0,0,0,0.03); position: sticky; top: 0; z-index: 90; }
+    .header-inner { max-width: 1040px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .header-links { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+    .header-links a { color: var(--primary); text-decoration: none; font-weight: 600; font-size: 14.5px; }
+    .header-links a:hover { text-decoration: underline; }
+    main { max-width: 1040px; margin: 28px auto 0; padding: 0 20px; }
+    .card { background: #fff; border: 1px solid var(--border); border-radius: 16px; padding: 24px; box-shadow: 0 6px 24px rgba(36,35,58,0.04); margin-bottom: 18px; }
+    h1 { font-family: 'Roboto Slab', serif; font-size: clamp(22px, 3vw, 28px); color: var(--accent); margin-bottom: 6px; }
+    .sub { color: var(--text-muted); font-size: 14.5px; margin-bottom: 16px; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+    .tab { border: 1px solid var(--border); background: #fff; border-radius: 999px; padding: 6px 16px; font-weight: 600; font-size: 14px; cursor: pointer; color: var(--text); font-family: inherit; }
+    .tab[aria-selected="true"] { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .tab .count { opacity: .8; font-weight: 500; }
+    .badge { font-size: 12.5px; font-weight: 600; padding: 3px 10px; border-radius: 999px; background: #eef2f6; color: #475569; white-space: nowrap; }
+    .badge.pending { background: var(--warning-bg); color: var(--warning); }
+    .badge.resolved { background: var(--success-bg); color: var(--success); }
+    .badge.rejected { background: var(--danger-bg); color: var(--danger); }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 9px 16px; border-radius: 10px; border: 1px solid transparent; font: inherit; font-weight: 600; font-size: 14px; cursor: pointer; text-decoration: none; }
+    .btn-primary { background: var(--primary); color: #fff; } .btn-primary:hover { background: var(--primary-hover); }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-danger { background: #fff; color: var(--danger); border-color: #f3c4c4; }
+    .btn-outline { background: #fff; color: var(--text); border-color: var(--border); }
+    .btn-sm { padding: 6px 12px; font-size: 13px; }
+    .btn:disabled { opacity: .55; cursor: default; }
+    .hidden { display: none !important; }
+    .empty { text-align: center; color: var(--text-muted); padding: 36px 10px; }
+    .pager { display: flex; justify-content: center; align-items: center; gap: 12px; margin-top: 8px; font-size: 14px; }
+    .msg { color: var(--danger); font-weight: 600; min-height: 1em; }
+    .q-text { font-size: 15.5px; font-weight: 500; white-space: pre-wrap; }
+    .quote { background: var(--primary-light); border-radius: 10px; padding: 10px 12px; font-size: 14px; white-space: pre-wrap; }
+    .response { background: var(--success-bg); border-radius: 10px; padding: 10px 12px; font-size: 14px; white-space: pre-wrap; }
+    .response.rejected { background: var(--danger-bg); }
+    .meta { font-size: 13px; color: var(--text-muted); }
+    .layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+    .stats { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+    .stat { border-radius: 12px; padding: 10px 16px; min-width: 130px; background: var(--primary-light); }
+    .stat strong { display: block; font-size: 22px; color: var(--accent); }
+    .stat span { font-size: 13px; color: var(--text-muted); }
+    .stat.pending { background: var(--warning-bg); } .stat.pending strong { color: var(--warning); }
+    .stat.resolved { background: var(--success-bg); } .stat.resolved strong { color: var(--success); }
+    .stat.rejected { background: var(--danger-bg); } .stat.rejected strong { color: var(--danger); }
+    .filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+    .field label { display: block; font-weight: 600; font-size: 13px; margin-bottom: 5px; color: var(--accent); }
+    .field select, .field textarea { width: 100%; padding: 9px 11px; border: 1px solid var(--border); border-radius: 10px; font: inherit; font-size: 14px; background: #fff; }
+    .field textarea { min-height: 70px; resize: vertical; }
+    .report { border: 1px solid var(--border); border-radius: 14px; padding: 18px; margin-bottom: 14px; background: #fff; display: grid; gap: 10px; }
+    .report-head { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .badges { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .badge.hot { background: var(--danger); color: #fff; }
+    .opts { display: grid; gap: 6px; }
+    .opt { border: 1px solid var(--border); border-radius: 9px; padding: 6px 12px; font-size: 14px; display: flex; gap: 10px; }
+    .opt.correct { border-color: var(--success); background: var(--success-bg); }
+    .opt .letter { font-weight: 700; color: var(--text-muted); min-width: 16px; }
+    .opt .tag { margin-left: auto; font-size: 12.5px; font-weight: 700; color: var(--success); }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .actions label.chk { font-size: 13.5px; display: inline-flex; gap: 6px; align-items: center; margin-right: auto; }
+    .row-msg { font-size: 13.5px; font-weight: 600; }
+    .row-msg.err { color: var(--danger); } .row-msg.ok { color: var(--success); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div class="header-links">
+        <a href="{{ url_for('admin.admin_page') }}">← Trang quản trị</a>
+        <a href="{{ url_for('admin.admin_page') }}#questions">Ngân hàng câu hỏi</a>
+      </div>
+      <span style="font-size:14px; color:var(--text-muted)">{{ 'Giảng viên' if user.role == 'teacher' else 'Quản trị viên' }}: <strong>{{ user.full_name }}</strong></span>
+    </div>
+  </header>
+
+  <main>
+    <section class="card">
+      <h1>⚑ Báo lỗi câu hỏi từ học viên</h1>
+      <p class="sub">Câu hỏi bị nhiều học viên báo lỗi được xếp lên đầu. Sửa nội dung câu trong <a href="{{ url_for('admin.admin_page') }}#questions">Ngân hàng câu hỏi</a>, sau đó đánh dấu “Đã sửa” để học viên nhận phản hồi.</p>
+      <div class="stats">
+        <div class="stat pending"><strong id="stat-pending">–</strong><span>Chờ xử lý</span></div>
+        <div class="stat resolved"><strong id="stat-resolved">–</strong><span>Đã sửa</span></div>
+        <div class="stat rejected"><strong id="stat-rejected">–</strong><span>Từ chối</span></div>
+      </div>
+      <div class="filters">
+        <div class="field">
+          <label for="f-status">Trạng thái</label>
+          <select id="f-status">
+            <option value="pending" selected>Chờ xử lý</option>
+            <option value="resolved">Đã sửa</option>
+            <option value="rejected">Từ chối</option>
+            <option value="all">Tất cả</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="f-subject">Môn học</label>
+          <select id="f-subject"><option value="">Tất cả môn học</option></select>
+        </div>
+        <div class="field">
+          <label for="f-category">Loại lỗi</label>
+          <select id="f-category"><option value="">Tất cả loại lỗi</option></select>
+        </div>
+      </div>
+      <p id="page-message" class="msg" style="margin-top:10px"></p>
+    </section>
+
+    <section id="report-list"></section>
+    <div class="pager">
+      <button id="btn-prev" class="btn btn-outline btn-sm" type="button" disabled>← Trước</button>
+      <span id="pager-info"></span>
+      <button id="btn-next" class="btn btn-outline btn-sm" type="button" disabled>Sau →</button>
+    </div>
+  </main>
+  <script src="{{ url_for('static', filename='js/admin_question_reports.js') }}" defer></script>
+</body>
+</html>

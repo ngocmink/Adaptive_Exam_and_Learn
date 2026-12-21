@@ -612,17 +612,27 @@
         },
       }) : null;
 
+      // Báo lỗi câu hỏi (js/question_report.js handles the click)
+      const reportBtn = window.QuestionReport ? el("button", {
+        type: "button",
+        className: "nb-btn nb-btn-sm",
+        "data-report-question": item.question_id,
+        title: "Báo lỗi câu hỏi này cho giáo viên",
+        text: "⚑ Báo lỗi",
+      }) : null;
+
       const body = el("div", { className: "nb-card-body" },
         badges,
         el("h3", { className: "nb-card-title", text: item.content }),
         meta,
-        el("div", { className: "nb-card-actions" }, toggleBtn, masteryBtn, practiceOneBtn),
+        el("div", { className: "nb-card-actions" }, toggleBtn, masteryBtn, practiceOneBtn, reportBtn),
         detailSlot
       );
 
       card.append(el("div", { className: "nb-card-head" }, cb, body));
       frag.append(card);
     });
+    if (window.QuestionReport?.markPending) setTimeout(() => window.QuestionReport.markPending(), 0);
 
     els.list.replaceChildren(frag);
     typeset(els.list);

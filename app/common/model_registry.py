@@ -18,6 +18,7 @@ MODEL_MODULES = {
     "LearningRule": "app.models.assessment",
     "MistakeProgress": "app.models.notebook",
     "RemediationSession": "app.models.notebook",
+    "QuestionReport": "app.models.question_report",
 }
 
 

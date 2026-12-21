@@ -66,7 +66,8 @@ docker compose up -d db
 ```
 
 Truy cập `http://127.0.0.1:5000`:
-- Học viên: `/login` → `/account`, `/reading?id=...`, `/quiz?id=...`, `/history`
+- Học viên: `/login` → `/account`, `/reading?id=...`, `/quiz?id=...`, `/history`, `/reports` (báo lỗi của tôi)
+- Báo lỗi câu hỏi (GV/Admin): `/admin/question-reports` — xem [docs/QUESTION_REPORTS.md](docs/QUESTION_REPORTS.md)
 - Admin / Giảng viên: `/login` → `/admin`
 
 ## Chạy kiểm thử tự động (Pytest)

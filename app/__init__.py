@@ -39,6 +39,7 @@ def create_app(test_config=None):
     from app.common.errors import register_errors
     from app.auth.routes import auth_bp
     from app.library.routes import library_bp
+    from app.reports.routes import reports_bp
     from app.admin.routes import admin_bp
     from app.subject_routes import subjects_bp
     from app.admin.read_routes import admin_read_bp
@@ -71,6 +72,7 @@ def create_app(test_config=None):
     app.register_blueprint(admin_read_bp)
     app.register_blueprint(auth_bp)
     app.register_blueprint(library_bp)
+    app.register_blueprint(reports_bp)
     app.register_blueprint(admin_bp)
     app.register_blueprint(notebook_bp)
     app.cli.add_command(seed_command)

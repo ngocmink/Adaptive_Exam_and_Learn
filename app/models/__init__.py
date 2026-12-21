@@ -9,3 +9,6 @@ __all__ += ['Lesson','LessonMaterial','QuestionLesson']
 
 from app.models.notebook import MistakeProgress, RemediationSession
 __all__ += ['MistakeProgress','RemediationSession']
+
+from app.models.question_report import QuestionReport
+__all__ += ['QuestionReport']
