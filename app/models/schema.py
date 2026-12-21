@@ -174,3 +174,13 @@ class LearningRule(db.Model):
     trigger_condition = db.Column(db.String(300), nullable=False)
     recommended_action = db.Column(db.Text, nullable=False)
     target_material_id = db.Column(db.Integer, db.ForeignKey('materials.id', ondelete='RESTRICT'), index=True)
+
+class FavoriteMaterial(db.Model):
+    __tablename__ = 'favorite_materials'
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='RESTRICT'), nullable=False, index=True)
+    material_id = db.Column(db.Integer, db.ForeignKey('materials.id', ondelete='RESTRICT'), nullable=False, index=True)
+    created_at = db.Column(db.DateTime(timezone=True), nullable=False, default=utcnow, server_default=db.func.now())
+    __table_args__ = (
+        UniqueConstraint('user_id', 'material_id', name='uq_favorite_materials_user_material'),
+    )

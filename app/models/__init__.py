@@ -1,8 +1,8 @@
 from app.models.schema import (User, Subject, Material, Question, QuestionOption,
-    Assessment, AssessmentQuestion, Attempt, AttemptAnswer, LearningRule)
+    Assessment, AssessmentQuestion, Attempt, AttemptAnswer, LearningRule, FavoriteMaterial)
 
 __all__ = ['User','Subject','Material','Question','QuestionOption','Assessment',
-           'AssessmentQuestion','Attempt','AttemptAnswer','LearningRule']
+           'AssessmentQuestion','Attempt','AttemptAnswer','LearningRule','FavoriteMaterial']
 
 from app.models.hierarchy import Lesson, LessonMaterial, QuestionLesson
 __all__ += ['Lesson','LessonMaterial','QuestionLesson']

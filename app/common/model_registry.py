@@ -8,6 +8,7 @@ MODEL_MODULES = {
     "LessonMaterial": "app.models.lesson",
     "QuestionLesson": "app.models.lesson",
     "Material": "app.models.material",
+    "FavoriteMaterial": "app.models.favorite_material",
     "Question": "app.models.question",
     "QuestionOption": "app.models.question",
     "Assessment": "app.models.assessment",

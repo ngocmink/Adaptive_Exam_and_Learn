@@ -2,6 +2,7 @@ from datetime import timedelta, timezone
 
 from flask import Blueprint, g, redirect, render_template, request, session, url_for
 from sqlalchemy import delete, func, or_, select
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import selectinload
 
 from app.common.adaptive import (
@@ -14,7 +15,7 @@ from app.common.adaptive import (
     select_next_adaptive_question,
     update_adaptive_level,
 )
-from app.common.decorators import login_required
+from app.common.decorators import get_current_user, login_required, role_required
 from app.common.difficulty import parse_difficulty
 from app.common.material_storage import StorageError, create_pdf_url, legacy_pdf_url, private_response
 from app.common.model_registry import get_model
@@ -1443,17 +1444,30 @@ def _unaccent_contains(column, search):
     return func.unaccent(column).ilike(func.unaccent(f"%{escaped}%"), escape="!")
 
 
-@library_bp.get("/api/materials")
-def list_materials():
+def _materials_response(favorites_of_user_id=None):
+    """Shared by GET /api/materials and GET /api/favorites/materials.
+
+    When favorites_of_user_id is set, only that user's favorite materials are listed.
+    """
     try:
         Material = get_model("Material")
         Subject = get_model("Subject")
+        FavoriteMaterial = get_model("FavoriteMaterial")
         page, limit = get_page_args()
         stmt = (
             select(Material)
             .join(Subject, Subject.id == Material.subject_id)
             .where(Material.is_active.is_(True), Subject.is_active.is_(True))
         )
+
+        if favorites_of_user_id is not None:
+            stmt = stmt.where(
+                Material.id.in_(
+                    select(FavoriteMaterial.material_id).where(
+                        FavoriteMaterial.user_id == favorites_of_user_id
+                    )
+                )
+            )
 
         search = request.args.get("search", "").strip()
         if search:
@@ -1487,15 +1501,38 @@ def list_materials():
             .order_by(func.min(func.coalesce(Lesson.order_num, 9999)).asc(), Material.id.asc())
         )
         result = db.paginate(stmt, page=page, per_page=limit, error_out=False)
+
+        # Only students can favorite; one query covers every material on this page.
+        favorite_ids = set()
+        if favorites_of_user_id is not None:
+            favorite_ids = {item.id for item in result.items}
+        else:
+            user = get_current_user()
+            if user is not None and user.role == "student" and result.items:
+                favorite_ids = set(
+                    db.session.scalars(
+                        select(FavoriteMaterial.material_id).where(
+                            FavoriteMaterial.user_id == user.id,
+                            FavoriteMaterial.material_id.in_([item.id for item in result.items]),
+                        )
+                    )
+                )
     except ValueError as exc:
         return error_response(str(exc), status=400)
     except RuntimeError as exc:
         return error_response(str(exc), status=503)
 
-    return success_response(
-        [_material_data(item) for item in result.items],
-        pagination=pagination_data(result),
-    )
+    data = []
+    for item in result.items:
+        row = _material_data(item)
+        row["is_favorite"] = item.id in favorite_ids
+        data.append(row)
+    return success_response(data, pagination=pagination_data(result))
+
+
+@library_bp.get("/api/materials")
+def list_materials():
+    return _materials_response()
 
 
 @library_bp.get("/api/materials/<int:material_id>")
@@ -1509,6 +1546,65 @@ def material_detail(material_id):
     if material is None or not material.is_active or not material.subject or not material.subject.is_active:
         return error_response("Không tìm thấy tài liệu.", status=404)
     return success_response(_material_data(material))
+
+
+def _active_material_or_none(material_id):
+    Material = get_model("Material")
+    material = db.session.get(Material, material_id)
+    if material is None or not material.is_active or not material.subject or not material.subject.is_active:
+        return None
+    return material
+
+
+@library_bp.get("/api/favorites/materials")
+@role_required(["student"])
+def list_favorite_materials():
+    return _materials_response(favorites_of_user_id=g.current_user.id)
+
+
+@library_bp.post("/api/favorites/materials/<int:material_id>")
+@role_required(["student"])
+def add_favorite_material(material_id):
+    try:
+        FavoriteMaterial = get_model("FavoriteMaterial")
+        material = _active_material_or_none(material_id)
+    except RuntimeError as exc:
+        return error_response(str(exc), status=503)
+    if material is None:
+        return error_response("Không tìm thấy tài liệu.", status=404)
+
+    # ON CONFLICT DO NOTHING keeps repeated or concurrent requests idempotent.
+    db.session.execute(
+        pg_insert(FavoriteMaterial)
+        .values(user_id=g.current_user.id, material_id=material.id)
+        .on_conflict_do_nothing(constraint="uq_favorite_materials_user_material")
+    )
+    db.session.commit()
+    return success_response(
+        {"material_id": material.id, "is_favorite": True},
+        "Đã thêm tài liệu vào danh sách yêu thích.",
+    )
+
+
+@library_bp.delete("/api/favorites/materials/<int:material_id>")
+@role_required(["student"])
+def remove_favorite_material(material_id):
+    try:
+        FavoriteMaterial = get_model("FavoriteMaterial")
+    except RuntimeError as exc:
+        return error_response(str(exc), status=503)
+
+    db.session.execute(
+        delete(FavoriteMaterial).where(
+            FavoriteMaterial.user_id == g.current_user.id,
+            FavoriteMaterial.material_id == material_id,
+        )
+    )
+    db.session.commit()
+    return success_response(
+        {"material_id": material_id, "is_favorite": False},
+        "Đã bỏ tài liệu khỏi danh sách yêu thích.",
+    )
 
 
 @library_bp.get("/api/assessments")
