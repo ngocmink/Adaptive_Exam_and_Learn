@@ -6,7 +6,7 @@
   const paginationNav = document.querySelector("#account-pagination");
   const cards = document.querySelector("#account-cards");
   const message = document.querySelector("#account-message");
-  const tabs = Array.from(document.querySelectorAll(".learner-tab"));
+  const tabs = Array.from(document.querySelectorAll(".learner-tab[data-kind]"));
   const logoutButton = document.querySelector("#logout-button");
   if (!config || !subjectFilter || !cards || !message) return;
 
@@ -16,8 +16,20 @@
   let currentPage = 1;
   let searchQuery = "";
   let searchDebounceTimer = null;
+  let miniChartInstance = null;
   const canFavorite = config.canFavorite === true && Boolean(config.favoritesUrl);
   const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || "";
+
+  const EMPTY_SVG = `
+    <svg class="ds-empty-illustration" viewBox="0 0 160 112" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <rect x="20" y="18" width="120" height="80" rx="12" fill="#EFF3FA" stroke="#C9D2E0" stroke-width="2"/>
+      <rect x="36" y="34" width="52" height="8" rx="4" fill="#1A3667" fill-opacity="0.85"/>
+      <rect x="36" y="48" width="84" height="6" rx="3" fill="#C9D2E0"/>
+      <rect x="36" y="60" width="68" height="6" rx="3" fill="#C9D2E0"/>
+      <circle cx="118" cy="76" r="18" fill="#FDEEF5" stroke="#C81D67" stroke-width="2"/>
+      <path d="M112 76.5L116.5 81L125 72" stroke="#C81D67" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  `;
 
   async function getJson(url, { method = "GET", headers = {} } = {}) {
     const response = await fetch(url, { method, headers: { Accept: "application/json", ...headers } });
@@ -93,6 +105,44 @@
     return element;
   }
 
+  function renderSkeletons(count = 6) {
+    cards.setAttribute("aria-busy", "true");
+    cards.replaceChildren();
+    for (let i = 0; i < count; i++) {
+      const sk = document.createElement("div");
+      sk.className = "learner-card ds-skeleton-card";
+      sk.setAttribute("aria-hidden", "true");
+      sk.innerHTML = `
+        <div class="ds-skeleton ds-skeleton-line sm"></div>
+        <div class="ds-skeleton ds-skeleton-line lg"></div>
+        <div class="ds-skeleton ds-skeleton-line" style="width:92%"></div>
+        <div class="ds-skeleton ds-skeleton-line" style="width:70%"></div>
+        <div class="ds-skeleton ds-skeleton-pill"></div>
+      `;
+      cards.append(sk);
+    }
+  }
+
+  function renderEmptyState(titleText, bodyText, actionLabel, onAction) {
+    cards.setAttribute("aria-busy", "false");
+    cards.replaceChildren();
+    const box = document.createElement("div");
+    box.className = "ds-empty";
+    box.innerHTML = EMPTY_SVG;
+    appendText(box, "h3", titleText, "ds-empty-title");
+    appendText(box, "p", bodyText, "ds-empty-text");
+    if (actionLabel && typeof onAction === "function") {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "ds-btn ds-btn-primary";
+      btn.textContent = actionLabel;
+      btn.addEventListener("click", onAction);
+      box.append(btn);
+    }
+    cards.append(box);
+  }
+
+
   function setFavoriteState(button, isFavorite) {
     button.setAttribute("aria-pressed", String(isFavorite));
     button.textContent = isFavorite ? "♥ Đã yêu thích" : "♡ Yêu thích";
@@ -121,7 +171,6 @@
       const isFavorite = body.data?.is_favorite === true;
       record.is_favorite = isFavorite;
       if (recordKind === "favorites") {
-        // Un-favoriting here: reload from the server (falls back to the last page if this one is now empty).
         if (kind === "favorites") await loadRecords(currentPage);
         return;
       }
@@ -135,21 +184,35 @@
 
   function createCard(record, recordKind) {
     const card = document.createElement("article");
-    card.className = "learner-card";
+    card.className = "learner-card" + (recordKind === "assessments" ? " is-assessment" : "");
 
     if (recordKind === "history") {
-      appendText(card, "h2", record.assessment_title || "Bài kiểm tra", "learner-card-title");
+      const top = document.createElement("div");
+      top.className = "learner-card-top";
+      if (record.subject_name) {
+        appendText(top, "span", record.subject_name, "ds-badge ds-badge-primary");
+      }
+      if (record.status === "completed") {
+        appendText(
+          top,
+          "span",
+          `${record.score}% · ${record.is_passed ? "Đạt" : "Chưa đạt"}`,
+          "ds-badge " + (record.is_passed ? "ds-badge-success" : "ds-badge-danger")
+        );
+      } else if (record.status === "in_progress") {
+        appendText(top, "span", "Đang làm dở", "ds-badge ds-badge-info");
+      } else {
+        appendText(top, "span", "Đã bỏ qua", "ds-badge");
+      }
+      card.append(top);
+
+      appendText(card, "h3", record.assessment_title || "Bài kiểm tra", "learner-card-title");
+
       const meta = document.createElement("p");
       meta.className = "learner-card-meta";
       const parts = [];
-      if (record.subject_name) parts.push(record.subject_name);
       if (record.status === "completed") {
-        parts.push(`Điểm: ${record.score}% (${record.is_passed ? "Đạt" : "Chưa đạt"})`);
         parts.push(`Đúng ${record.correct_answers}/${record.total_questions} câu`);
-      } else if (record.status === "in_progress") {
-        parts.push("Đang làm dở");
-      } else {
-        parts.push("Đã bỏ qua");
       }
       if (record.start_time) {
         parts.push(new Date(record.start_time).toLocaleString("vi-VN"));
@@ -157,61 +220,61 @@
       meta.textContent = parts.filter(Boolean).join(" · ");
       card.append(meta);
 
-      const actionWrap = document.createElement("div");
-      actionWrap.style.display = "flex";
-      actionWrap.style.gap = "8px";
-      actionWrap.style.flexWrap = "wrap";
-      actionWrap.style.marginTop = "auto";
+      const footer = document.createElement("div");
+      footer.className = "learner-card-footer";
 
       if (record.status === "in_progress") {
         const contLink = document.createElement("a");
         contLink.href = record.quiz_url;
         contLink.className = "learner-card-link learner-card-btn-quiz";
-        contLink.textContent = "Tiếp tục làm bài";
-        actionWrap.append(contLink);
+        contLink.textContent = "Tiếp tục làm bài →";
+        footer.append(contLink);
       } else {
         const resLink = document.createElement("a");
         resLink.href = record.results_url;
         resLink.className = "learner-card-link";
         resLink.textContent = "Xem chi tiết";
-        actionWrap.append(resLink);
+        footer.append(resLink);
 
         const retakeLink = document.createElement("a");
         retakeLink.href = record.quiz_url + "&retake=1";
         retakeLink.className = "learner-card-link learner-card-btn-quiz";
         retakeLink.textContent = "Làm lại";
-        actionWrap.append(retakeLink);
+        footer.append(retakeLink);
       }
-      card.append(actionWrap);
+      card.append(footer);
       return card;
     }
 
-    const isMaterial = recordKind === "materials" || recordKind === "favorites";
-    appendText(card, "h2", record.title || "Nội dung chưa có tiêu đề", "learner-card-title");
+    const top = document.createElement("div");
+    top.className = "learner-card-top";
+    appendText(
+      top,
+      "span",
+      (recordKind === "materials" || recordKind === "favorites") ? "Tài liệu PDF" : (record.type === "exam" ? "Đề kiểm tra" : "Đề ôn tập"),
+      "learner-card-cat"
+    );
+    if ((recordKind === "materials" || recordKind === "favorites") && record.difficulty !== null && record.difficulty !== undefined) {
+      appendText(top, "span", `Độ khó ${record.difficulty}/10`, "ds-badge ds-badge-outline");
+    } else if (recordKind === "assessments" && record.duration_minutes) {
+      appendText(top, "span", `${record.duration_minutes} phút`, "ds-badge ds-badge-teal");
+    }
+    card.append(top);
+
+    appendText(card, "h3", record.title || "Nội dung chưa có tiêu đề", "learner-card-title");
 
     const metadata = document.createElement("p");
     metadata.className = "learner-card-meta";
     const facts = [];
     if (record.lesson_code) facts.push(record.lesson_code);
     if (record.subject_name) facts.push(record.subject_name);
-    if (isMaterial) {
-      if (record.difficulty !== null && record.difficulty !== undefined) {
-        facts.push("Độ khó " + record.difficulty + "/10");
-      }
-    } else {
-      if (record.type) facts.push(record.type);
+    if (recordKind === "assessments") {
       if (record.topic) facts.push("Chủ đề: " + record.topic);
       if (record.question_count !== null && record.question_count !== undefined) {
         facts.push(String(record.question_count) + " câu hỏi");
       }
-      if (record.duration_minutes !== null && record.duration_minutes !== undefined) {
-        facts.push(String(record.duration_minutes) + " phút");
-      }
       if (record.pass_score !== null && record.pass_score !== undefined) {
-        facts.push("Điểm đạt " + record.pass_score);
-      }
-      if (record.author_name) {
-        facts.push("Tác giả: " + record.author_name);
+        facts.push("Điểm đạt " + record.pass_score + "%");
       }
     }
     metadata.textContent = facts.filter(Boolean).join(" · ");
@@ -223,16 +286,12 @@
 
     if (recordKind === "assessments" && Array.isArray(record.materials) && record.materials.length) {
       const matRow = document.createElement("div");
-      matRow.style.cssText = "font-size:13px;color:#4d4ca2;margin-bottom:8px;display:flex;flex-wrap:wrap;gap:6px;";
-      const lbl = document.createElement("span");
-      lbl.textContent = "📚 Tài liệu kèm:";
-      lbl.style.fontWeight = "600";
-      matRow.append(lbl);
+      matRow.className = "learner-card-tags";
+      appendText(matRow, "span", "📚 Ôn tập:");
       record.materials.forEach((m) => {
         const ml = document.createElement("a");
         ml.href = m.reading_url;
         ml.textContent = m.title;
-        ml.style.cssText = "color:#4d4ca2;text-decoration:underline;";
         matRow.append(ml);
       });
       card.append(matRow);
@@ -240,35 +299,30 @@
 
     if (recordKind === "assessments" && Array.isArray(record.related_topics) && record.related_topics.length) {
       const relRow = document.createElement("div");
-      relRow.style.cssText = "font-size:12.5px;color:#55536f;margin-bottom:10px;display:flex;flex-wrap:wrap;gap:5px;align-items:center;";
-      const lbl = document.createElement("span");
-      lbl.textContent = "Liên quan:";
-      relRow.append(lbl);
+      relRow.className = "learner-card-tags";
+      appendText(relRow, "span", "Liên quan:");
       record.related_topics.slice(0, 3).forEach((rt) => {
         const chip = document.createElement("a");
         chip.href = rt.filter_url;
         chip.textContent = rt.title;
-        chip.style.cssText = "padding:2px 8px;border-radius:999px;background:#eef2f6;color:#26264a;text-decoration:none;";
         relRow.append(chip);
       });
       card.append(relRow);
     }
 
-    if (isMaterial) {
+    const footer = document.createElement("div");
+    footer.className = "learner-card-footer";
+
+    if (recordKind === "materials" || recordKind === "favorites") {
       const link = document.createElement("a");
       const readerUrl = new URL(config.readingUrl, window.location.origin);
       readerUrl.searchParams.set("id", String(record.id));
       link.href = readerUrl.pathname + readerUrl.search;
       link.className = "learner-card-link";
-      link.textContent = "Mở tài liệu";
+      link.textContent = "Mở tài liệu →";
+      footer.append(link);
       if (canFavorite) {
-        const actions = document.createElement("div");
-        actions.className = "learner-card-actions";
-        actions.append(link, createFavoriteButton(record, recordKind));
-        card.append(actions);
-        appendText(card, "p", "", "learner-favorite-error").setAttribute("role", "alert");
-      } else {
-        card.append(link);
+        footer.append(createFavoriteButton(record, recordKind));
       }
     } else {
       const link = document.createElement("a");
@@ -276,8 +330,12 @@
       quizUrl.searchParams.set("id", String(record.id));
       link.href = quizUrl.pathname + quizUrl.search;
       link.className = "learner-card-link learner-card-btn-quiz";
-      link.textContent = "Làm bài";
-      card.append(link);
+      link.textContent = "Làm bài ngay →";
+      footer.append(link);
+    }
+    card.append(footer);
+    if ((recordKind === "materials" || recordKind === "favorites") && canFavorite) {
+      appendText(card, "p", "", "learner-favorite-error").setAttribute("role", "alert");
     }
 
     return card;
@@ -303,7 +361,7 @@
         btn.disabled = true;
       } else if (!isActive) {
         btn.addEventListener("click", () => {
-          document.querySelector("#courses")?.scrollIntoView({ behavior: "smooth", block: "start" });
+          document.querySelector("#courses")?.scrollIntoView({ behavior: "auto", block: "start" });
           loadRecords(targetPage);
         });
       }
@@ -345,6 +403,104 @@
 
     paginationNav.append(createButton("Sau »", page + 1, page >= totalPages, false, "Trang sau"));
   }
+
+  async function loadOverviewAndChart() {
+    const kpiStrip = document.querySelector("#account-kpi-strip");
+    const skEl = document.querySelector("#acc-chart-skeleton");
+    const canvas = document.querySelector("#account-progress-chart");
+    const emptyEl = document.querySelector("#acc-chart-empty");
+
+    try {
+      const [sumRes, attRes] = await Promise.all([
+        config.summaryUrl ? getJson(config.summaryUrl) : Promise.resolve(null),
+        config.attemptsUrl ? getJson(`${config.attemptsUrl}?status=completed&limit=8`) : Promise.resolve(null),
+      ]);
+
+      if (sumRes?.data) {
+        const d = sumRes.data;
+        const setTxt = (sel, val) => {
+          const el = document.querySelector(sel);
+          if (el) el.textContent = val;
+        };
+        setTxt("#acc-kpi-completed", String(d.completed_attempts ?? 0));
+        setTxt("#acc-kpi-avg", `${d.average_score ?? 0}%`);
+        setTxt("#acc-kpi-pass", `${d.pass_rate ?? 0}%`);
+        setTxt("#acc-kpi-best", `${d.best_score ?? 0}%`);
+      }
+      kpiStrip?.setAttribute("aria-busy", "false");
+
+      const completedRows = (attRes?.data || []).filter((r) => r.status === "completed" && r.score !== null).reverse();
+      if (skEl) skEl.style.display = "none";
+
+      if (!completedRows.length || !canvas || !window.Chart) {
+        if (emptyEl) emptyEl.style.display = "flex";
+        return;
+      }
+
+      if (window.viseChartTheme) window.viseChartTheme.apply();
+      const theme = window.viseChartTheme;
+      const navy = theme ? theme.css("--ds-chart-1", "#1a3667") : "#1a3667";
+      const rose = theme ? theme.css("--ds-chart-2", "#ed2d7e") : "#ed2d7e";
+
+      canvas.style.display = "block";
+      if (miniChartInstance) miniChartInstance.destroy();
+      miniChartInstance = new window.Chart(canvas, {
+        type: "bar",
+        data: {
+          labels: completedRows.map((_, i) => `Lần ${i + 1}`),
+          datasets: [
+            {
+              label: "Điểm số (%)",
+              data: completedRows.map((r) => r.score),
+              backgroundColor: completedRows.map((r) => (r.is_passed ? navy : rose)),
+              maxBarThickness: 26,
+              borderRadius: 5,
+            },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                title: (items) => {
+                  const row = completedRows[items[0]?.dataIndex];
+                  return row ? row.assessment_title : "";
+                },
+                label: (item) => {
+                  const row = completedRows[item.dataIndex];
+                  if (!row) return `${item.formattedValue}%`;
+                  return `Điểm: ${row.score}% (${row.is_passed ? "Đạt" : "Chưa đạt"} · ${row.correct_answers}/${row.total_questions} câu)`;
+                },
+              },
+            },
+          },
+          scales: {
+            y: {
+              min: 0,
+              max: 100,
+              ticks: { stepSize: 50, callback: (v) => `${v}%` },
+            },
+            x: {
+              grid: { display: false },
+            },
+          },
+        },
+      });
+    } catch {
+      kpiStrip?.setAttribute("aria-busy", "false");
+      if (skEl) skEl.style.display = "none";
+      if (emptyEl) emptyEl.style.display = "flex";
+    }
+  }
+
+  document.querySelector("#acc-start-first-quiz")?.addEventListener("click", () => {
+    document.querySelector("#assessments-tab")?.click();
+    document.querySelector("#courses")?.scrollIntoView({ behavior: "auto", block: "start" });
+  });
 
   async function loadLessons() {
     try {
@@ -403,14 +559,14 @@
     const requestedKind = kind;
     const requestedFilter = subjectFilter.value;
     const requestedSearch = searchQuery;
-    message.textContent = "Đang tải nội dung học tập…";
-    cards.replaceChildren();
+    message.textContent = "";
+    renderSkeletons(4);
     if (paginationNav) paginationNav.replaceChildren();
 
     const endpoint =
       requestedKind === "materials"
         ? config.materialsUrl
-        : requestedKind === "favorites"
+      : requestedKind === "favorites"
         ? config.favoritesUrl
         : requestedKind === "assessments"
         ? config.assessmentsUrl
@@ -431,43 +587,44 @@
       const { records, pagination } = await fetchPage(endpoint, filters, currentPage, PAGE_SIZE);
       if (requestId !== recordsRequestId) return;
       const lastPage = Math.max(1, Number(pagination.total_pages) || 1);
-      if (requestedKind === "favorites" && currentPage > lastPage) {
-        // The page emptied after un-favoriting: go back to the last page that still has data.
-        loadRecords(lastPage);
+      if (requestedKind === "favorites" && !records.length && currentPage > lastPage) {
+        await loadRecords(lastPage);
         return;
       }
+      cards.setAttribute("aria-busy", "false");
+      cards.replaceChildren();
+
       if (!records.length) {
         if (requestedKind === "history") {
-          message.textContent = "";
-          const emptyCard = document.createElement("article");
-          emptyCard.className = "learner-card";
-          emptyCard.style.gridColumn = "1 / -1";
-          appendText(emptyCard, "h2", "Chưa có lịch sử làm bài", "learner-card-title");
-          appendText(
-            emptyCard,
-            "p",
+          renderEmptyState(
+            "Chưa có lịch sử làm bài",
             "Hãy chọn một đề ôn tập hoặc bài kiểm tra để bắt đầu đánh giá năng lực của bạn.",
-            "learner-card-description"
+            "Làm đề ôn tập ngay",
+            () => document.querySelector("#assessments-tab")?.click()
           );
-          const cta = document.createElement("button");
-          cta.type = "button";
-          cta.className = "learner-card-link learner-card-btn-quiz";
-          cta.textContent = "Làm đề ôn tập ngay";
-          cta.addEventListener("click", () => {
-            document.querySelector("#assessments-tab")?.click();
-          });
-          emptyCard.append(cta);
-          cards.append(emptyCard);
         } else if (requestedSearch) {
-          message.textContent = `Không tìm thấy nội dung phù hợp với "${requestedSearch}".`;
-        } else if (requestedKind === "favorites") {
-          message.textContent = requestedFilter
-            ? "Chủ đề này chưa có tài liệu yêu thích."
-            : "Bạn chưa có tài liệu yêu thích nào. Hãy nhấn \"♡ Yêu thích\" ở tab Tài liệu để lưu lại.";
+          renderEmptyState(
+            `Không tìm thấy kết quả cho "${requestedSearch}"`,
+            "Hãy thử từ khóa ngắn gọn hơn hoặc xóa bộ lọc chủ đề để tìm trên toàn bộ kho học tập.",
+            "Xóa tìm kiếm",
+            () => {
+              if (searchInput) searchInput.value = "";
+              searchQuery = "";
+              loadRecords(1);
+            }
+          );
         } else {
-          message.textContent = requestedKind === "materials"
-            ? "Chủ đề này chưa có tài liệu phù hợp."
-            : "Chủ đề này chưa có đề ôn tập phù hợp.";
+          renderEmptyState(
+            requestedKind === "favorites" ? "Chưa có tài liệu yêu thích" : requestedKind === "materials" ? "Chưa có tài liệu trong chủ đề này" : "Chưa có đề ôn tập trong chủ đề này",
+            "Vui lòng chọn môn học hoặc chủ đề khác trong bộ lọc phía trên.",
+            requestedFilter ? "Xem tất cả chủ đề" : "",
+            requestedFilter
+              ? () => {
+                  subjectFilter.value = "";
+                  loadRecords(1);
+                }
+              : null
+          );
         }
         return;
       }
@@ -476,6 +633,8 @@
       renderPagination(pagination);
     } catch (error) {
       if (requestId !== recordsRequestId) return;
+      cards.setAttribute("aria-busy", "false");
+      cards.replaceChildren();
       message.textContent = error.message || "Không thể tải nội dung lúc này.";
     }
   }
@@ -509,10 +668,7 @@
   tabs.forEach((tab) => {
     tab.addEventListener("click", () => {
       const rawKind = tab.dataset.kind;
-      kind = rawKind === "assessments" ? "assessments"
-        : rawKind === "history" ? "history"
-        : rawKind === "favorites" && canFavorite ? "favorites"
-        : "materials";
+      kind = rawKind === "assessments" ? "assessments" : rawKind === "history" ? "history" : (rawKind === "favorites" && canFavorite) ? "favorites" : "materials";
       tabs.forEach((item) => {
         const active = item === tab;
         item.classList.toggle("active", active);
@@ -546,5 +702,6 @@
     });
   }
 
+  loadOverviewAndChart();
   loadLessons().then(() => loadRecords(1));
 })();

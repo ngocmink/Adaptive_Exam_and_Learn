@@ -1,0 +1,533 @@
+/* ==========================================================================
+   VISE Design System — Great Walstead School Editorial Aesthetic (Static)
+   --------------------------------------------------------------------------
+   Visual DNA adapted from https://www.greatwalstead.co.uk/ (static version):
+   - Bold flat color-blocking: Deep Royal Navy (#1a3667 / #25406f / #314a76),
+     Vibrant Magenta-Pink (#ed2d7e), Pale Sky Grey (#eff3fa / #e8ebf0),
+     Crisp White (#ffffff), and Teal badge accent (#1fb6d4).
+   - Chunky rounded uppercase display headings ('Nunito' 900) paired with
+     static hand-drawn pink/white wavy SVG underlines.
+   - Wide-tracked uppercase category micro-labels (letter-spacing: 0.22em).
+   - Signature 2px-bordered & solid 9999px pill CTA buttons + wavy text CTAs.
+   - Organic curved SVG section dividers instead of sterile straight lines.
+   - Strictly STATIC: zero animations, zero moving elements, zero 3D transforms.
+   ========================================================================== */
+
+:root {
+  /* ---- Great Walstead Exact Brand Palette ------------------------------- */
+  --ds-navy-950: #12264a;
+  --ds-navy-900: #162e58;
+  --ds-navy-800: #1a3667;   /* Great Walstead bg-secondary */
+  --ds-navy-700: #25406f;   /* Great Walstead bg-secondary-light */
+  --ds-navy-600: #314a76;   /* Great Walstead bg-secondary-lighter */
+  --ds-navy-100: #d1d7e1;   /* Great Walstead bg-tertiary-dark */
+  --ds-navy-50:  #eff3fa;   /* Great Walstead bg-grey */
+
+  --ds-pink-500: #ed2d7e;   /* Great Walstead bg-primary */
+  --ds-pink-600: #d41f6c;   /* darker hover / high-contrast text on light */
+  --ds-pink-700: #b8185b;
+  --ds-pink-50:  #fdeaf2;
+
+  --ds-teal-500: #1fb6d4;
+  --ds-teal-50:  #e6f8fc;
+
+  /* ---- Semantic aliases ------------------------------------------------- */
+  --ds-accent-500: var(--ds-pink-500);
+  --ds-accent-600: var(--ds-pink-600);
+  --ds-accent-50:  var(--ds-pink-50);
+
+  --ds-color-primary: var(--ds-navy-800);
+  --ds-color-primary-hover: var(--ds-navy-950);
+  --ds-color-primary-soft: var(--ds-navy-50);
+  --ds-color-primary-ring: rgba(237, 45, 126, 0.28);
+
+  --ds-color-bg: #eff3fa;
+  --ds-color-surface: #ffffff;
+  --ds-color-surface-muted: #eff3fa;
+  --ds-color-surface-sunken: #e8ebf0;
+  --ds-color-border: #d9e0ec;
+  --ds-color-border-strong: #bcc7da;
+
+  --ds-color-text: #1a3667;        /* Great Walstead uses deep navy ink for body text! */
+  --ds-color-text-muted: #314a76;  /* secondary-lighter */
+  --ds-color-text-subtle: #52688f;
+  --ds-color-text-inverse: #ffffff;
+
+  --ds-color-success: #137a4b;
+  --ds-color-success-soft: #e3f5ec;
+  --ds-color-success-border: #9fd6b8;
+  --ds-color-danger: #c0262d;
+  --ds-color-danger-soft: #fdebec;
+  --ds-color-danger-border: #f3b5b8;
+  --ds-color-warning: #9e5806;
+  --ds-color-warning-soft: #fef3df;
+  --ds-color-warning-border: #f4cb85;
+  --ds-color-info: #0e7490;
+  --ds-color-info-soft: #e6f8fc;
+  --ds-color-info-border: #9ee0ee;
+  --ds-color-flag: #b45309;
+  --ds-color-flag-soft: #fef3c7;
+  --ds-color-flag-border: #f2c26b;
+
+  /* Chart palette (Great Walstead palette) */
+  --ds-chart-1: #1a3667;
+  --ds-chart-2: #ed2d7e;
+  --ds-chart-3: #1fb6d4;
+  --ds-chart-4: #f59e0b;
+  --ds-chart-5: #314a76;
+  --ds-chart-6: #18a96b;
+  --ds-chart-grid: #e3e8f2;
+
+  /* ---- Typography ------------------------------------------------------- */
+  --ds-font-display: "Nunito", "Be Vietnam Pro", system-ui, sans-serif;
+  --ds-font-sans: "Be Vietnam Pro", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --ds-font-reading: "Literata", Georgia, "Times New Roman", serif;
+  --ds-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  --ds-text-xs: 0.75rem;    /* 12px */
+  --ds-text-sm: 0.875rem;   /* 14px */
+  --ds-text-base: 1rem;     /* 16px */
+  --ds-text-md: 1.0625rem;  /* 17px */
+  --ds-text-lg: 1.25rem;    /* 20px */
+  --ds-text-xl: 1.5rem;     /* 24px */
+  --ds-text-2xl: clamp(1.75rem, 1.3rem + 1.5vw, 2.35rem);
+  --ds-text-3xl: clamp(2.1rem, 1.5rem + 2.3vw, 3.15rem);
+
+  --ds-weight-regular: 400;
+  --ds-weight-medium: 500;
+  --ds-weight-semibold: 600;
+  --ds-weight-bold: 700;
+
+  --ds-leading-tight: 1.15;
+  --ds-leading-snug: 1.35;
+  --ds-leading-normal: 1.6;
+  --ds-leading-relaxed: 1.75;
+
+  /* ---- Spacing ---------------------------------------------------------- */
+  --ds-space-1: 4px;
+  --ds-space-2: 8px;
+  --ds-space-3: 12px;
+  --ds-space-4: 16px;
+  --ds-space-5: 20px;
+  --ds-space-6: 24px;
+  --ds-space-8: 32px;
+  --ds-space-10: 40px;
+  --ds-space-12: 48px;
+  --ds-space-16: 64px;
+
+  /* ---- Radius (Flat color-blocked 12px cards + 9999px pills) ------------ */
+  --ds-radius-xs: 4px;
+  --ds-radius-sm: 8px;
+  --ds-radius-md: 10px;
+  --ds-radius-lg: 14px;
+  --ds-radius-xl: 20px;
+  --ds-radius-pill: 9999px;
+
+  /* ---- Elevation (Flat tactile aesthetic — minimal shadow) -------------- */
+  --ds-shadow-xs: 0 2px 0 rgba(26, 54, 103, 0.06);
+  --ds-shadow-sm: 0 3px 0 rgba(26, 54, 103, 0.08);
+  --ds-shadow-md: 0 6px 18px rgba(26, 54, 103, 0.10);
+  --ds-shadow-lg: 0 16px 38px rgba(18, 38, 74, 0.18);
+  --ds-focus-ring: 0 0 0 3px var(--ds-color-primary-ring);
+
+  /* ---- Layout ----------------------------------------------------------- */
+  --ds-container: 1200px;
+  --ds-reading-width: 72ch;
+  --ds-header-h: 72px;
+
+  /* ---- Static Wavy SVG Motifs (Great Walstead signature, non-moving!) --- */
+  --ds-wave-pink: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='10' viewBox='0 0 120 10'%3E%3Cpath d='M0 5 Q 15 1, 30 5 T 60 5 T 90 5 T 120 5' fill='none' stroke='%23ed2d7e' stroke-width='2.8' stroke-linecap='round'/%3E%3C/svg%3E");
+  --ds-wave-white: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='10' viewBox='0 0 120 10'%3E%3Cpath d='M0 5 Q 15 1, 30 5 T 60 5 T 90 5 T 120 5' fill='none' stroke='%23ffffff' stroke-width='2.8' stroke-linecap='round'/%3E%3C/svg%3E");
+
+  --ds-transition: color 0.14s ease, background-color 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+/* ==========================================================================
+   Base (opt-in via body.ds)
+   ========================================================================== */
+body.ds {
+  margin: 0;
+  font-family: var(--ds-font-sans);
+  font-size: var(--ds-text-base);
+  line-height: var(--ds-leading-normal);
+  color: var(--ds-color-text);
+  background: var(--ds-color-bg);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+body.ds *, body.ds *::before, body.ds *::after { box-sizing: border-box; }
+:where(body.ds) h1, :where(body.ds) h2, :where(body.ds) h3, :where(body.ds) h4 {
+  margin: 0;
+  font-family: var(--ds-font-display);
+  color: var(--ds-navy-800);
+  font-weight: 900;
+  line-height: var(--ds-leading-tight);
+  letter-spacing: -0.02em;
+}
+:where(body.ds) p { margin: 0; }
+:where(body.ds) a { color: var(--ds-navy-800); }
+:where(body.ds) img { max-width: 100%; }
+body.ds :focus-visible { outline: none; box-shadow: var(--ds-focus-ring); border-radius: var(--ds-radius-sm); }
+:where(body.ds) button { font-family: inherit; }
+
+.ds-visually-hidden {
+  position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}
+.ds-skip-link {
+  position: absolute; left: var(--ds-space-4); top: -100px; z-index: 1000;
+  padding: var(--ds-space-2) var(--ds-space-4); border-radius: var(--ds-radius-pill);
+  background: var(--ds-pink-500); color: #fff !important; font-weight: 700; text-decoration: none;
+}
+.ds-skip-link:focus { top: var(--ds-space-3); }
+
+.ds-container { width: min(var(--ds-container), 100% - 2 * var(--ds-space-5)); margin-inline: auto; }
+
+/* ==========================================================================
+   Great Walstead Display Typography & Static Wavy Underlines
+   ========================================================================== */
+.gw-heading {
+  font-family: var(--ds-font-display);
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: -0.02em;
+  line-height: 1.08;
+}
+
+.gw-wave {
+  display: inline-block;
+  position: relative;
+  padding-bottom: 14px;
+}
+.gw-wave::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: min(180px, 100%);
+  height: 10px;
+  background-image: var(--ds-wave-pink);
+  background-repeat: repeat-x;
+  background-size: 96px 10px;
+}
+.gw-wave-center::after {
+  left: 50%;
+  margin-left: -90px;
+}
+.gw-wave-white::after {
+  background-image: var(--ds-wave-white);
+}
+
+/* Organic Curved Section Dividers (Static SVG) */
+.gw-curve-bottom {
+  display: block;
+  width: 100%;
+  height: 44px;
+  line-height: 0;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+.gw-curve-bottom svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* ==========================================================================
+   App Header (Great Walstead Deep Royal Navy Bar + Pink Accents)
+   ========================================================================== */
+.ds-appbar {
+  position: sticky; top: 0; z-index: 100;
+  background: var(--ds-navy-800);
+  color: #ffffff;
+  border-bottom: 3px solid var(--ds-navy-700);
+}
+.ds-appbar-inner {
+  min-height: var(--ds-header-h);
+  display: flex; align-items: center; gap: var(--ds-space-4);
+  flex-wrap: wrap; padding-block: 10px;
+}
+.ds-brand {
+  display: inline-flex; align-items: center; gap: 10px; text-decoration: none; flex-shrink: 0;
+}
+.ds-brand-mark {
+  width: 40px; height: 40px; border-radius: 50%;
+  background: var(--ds-pink-500); color: #fff; display: grid; place-items: center;
+  font-family: var(--ds-font-display); font-weight: 900; font-size: 18px;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+}
+.ds-brand-lockup {
+  display: flex; flex-direction: column; line-height: 1;
+}
+.ds-brand-script {
+  font-size: 11px; font-weight: 800; letter-spacing: 0.22em; text-transform: uppercase;
+  color: var(--ds-pink-500); margin-bottom: 2px;
+}
+.ds-brand-name {
+  font-family: var(--ds-font-display); color: #ffffff; font-weight: 900; font-size: 21px;
+  letter-spacing: 0.04em; text-transform: uppercase;
+}
+.ds-brand-name span { color: var(--ds-pink-500); }
+
+.ds-nav { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-right: auto; margin-left: var(--ds-space-3); }
+.ds-nav a {
+  position: relative;
+  padding: 8px 14px; border-radius: var(--ds-radius-pill);
+  color: rgba(255, 255, 255, 0.88);
+  font-weight: 700; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase;
+  text-decoration: none; transition: var(--ds-transition);
+}
+.ds-nav a:hover { color: #ffffff; background: rgba(255, 255, 255, 0.1); }
+.ds-nav a[aria-current="page"] {
+  color: #ffffff;
+  background: var(--ds-navy-700);
+  box-shadow: inset 0 -3px 0 var(--ds-pink-500);
+}
+
+.ds-appbar-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.ds-avatar {
+  width: 34px; height: 34px; border-radius: 50%; background: var(--ds-pink-500); color: #ffffff;
+  display: grid; place-items: center; font-weight: 800; font-size: 14px; flex-shrink: 0;
+}
+.ds-user { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: rgba(255, 255, 255, 0.86); }
+.ds-user strong { color: #ffffff; font-weight: 700; }
+
+.ds-appbar .account-logout {
+  background: transparent;
+  color: #ffffff !important;
+  border: 2px solid var(--ds-pink-500);
+  border-radius: var(--ds-radius-pill);
+  padding: 6px 16px;
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+}
+.ds-appbar .account-logout:hover:not(:disabled) {
+  background: var(--ds-pink-500);
+  border-color: var(--ds-pink-500);
+  color: #ffffff !important;
+}
+
+@media (max-width: 760px) {
+  .ds-nav { order: 3; width: 100%; overflow-x: auto; flex-wrap: nowrap; margin: 4px 0 0; padding-bottom: 2px; scrollbar-width: none; -ms-overflow-style: none; }
+  .ds-nav::-webkit-scrollbar { display: none; }
+  .ds-nav a { white-space: nowrap; }
+  .ds-appbar-actions { margin-left: auto; }
+  .ds-user-name { display: none; }
+}
+
+/* ==========================================================================
+   Page Sections & Wide-Tracked Category Labels (.h5 in Great Walstead)
+   ========================================================================== */
+.ds-page { padding-block: var(--ds-space-8) var(--ds-space-16); }
+.ds-page-header { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--ds-space-4); flex-wrap: wrap; margin-bottom: var(--ds-space-6); }
+.ds-eyebrow {
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--ds-pink-600);
+  margin-bottom: 10px;
+}
+.ds-page-title {
+  font-family: var(--ds-font-display);
+  font-size: var(--ds-text-2xl);
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: -0.02em;
+}
+.ds-page-subtitle { margin-top: var(--ds-space-3); color: var(--ds-color-text-muted); max-width: 62ch; }
+
+/* ==========================================================================
+   Buttons — Great Walstead Signature 2px Pill CTAs (.c-button)
+   ========================================================================== */
+.ds-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 44px; padding: 10px 22px;
+  border: 2px solid transparent; border-radius: var(--ds-radius-pill);
+  font: 800 12px/1.2 var(--ds-font-sans);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  text-decoration: none; cursor: pointer; white-space: nowrap;
+  transition: var(--ds-transition);
+}
+.ds-btn:disabled, .ds-btn[aria-disabled="true"] { opacity: 0.5; cursor: not-allowed; }
+.ds-btn:focus-visible { box-shadow: var(--ds-focus-ring); outline: none; }
+
+/* Solid Pink CTA */
+.ds-btn-accent { background: var(--ds-pink-500); border-color: var(--ds-pink-500); color: #ffffff !important; }
+.ds-btn-accent:hover:not(:disabled) { background: var(--ds-pink-700); border-color: var(--ds-pink-700); }
+
+/* Solid Deep Navy CTA (.c-button-inverted) */
+.ds-btn-primary { background: var(--ds-navy-800); border-color: var(--ds-navy-800); color: #ffffff !important; }
+.ds-btn-primary:hover:not(:disabled) { background: var(--ds-pink-500); border-color: var(--ds-pink-500); }
+
+/* Signature Pink-Outlined Pill CTA (.c-button on light) */
+.ds-btn-secondary { background: var(--ds-color-surface); color: var(--ds-navy-800) !important; border-color: var(--ds-pink-500); }
+.ds-btn-secondary:hover:not(:disabled) { background: var(--ds-pink-500); color: #ffffff !important; }
+
+/* White-Outlined Pill CTA (on Navy or Pink hero blocks) */
+.ds-btn-outline-white { background: transparent; color: #ffffff !important; border-color: #ffffff; }
+.ds-btn-outline-white:hover:not(:disabled) { background: #ffffff; color: var(--ds-navy-800) !important; }
+
+.ds-btn-soft { background: var(--ds-navy-50); border-color: var(--ds-color-border-strong); color: var(--ds-navy-800) !important; }
+.ds-btn-soft:hover:not(:disabled) { background: var(--ds-navy-800); border-color: var(--ds-navy-800); color: #ffffff !important; }
+
+.ds-btn-ghost { background: transparent; color: var(--ds-color-text-muted) !important; letter-spacing: 0.1em; }
+.ds-btn-ghost:hover:not(:disabled) { background: var(--ds-color-surface-sunken); color: var(--ds-navy-800) !important; }
+
+.ds-btn-sm { min-height: 36px; padding: 6px 15px; font-size: 11px; letter-spacing: 0.14em; }
+.ds-btn-lg { min-height: 50px; padding: 14px 28px; font-size: 12.5px; }
+.ds-btn-block { width: 100%; }
+
+/* Wavy Text Link CTA (.c-button-text: "FIND OUT MORE") */
+.gw-link-wave {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding-bottom: 8px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--ds-navy-800) !important;
+  text-decoration: none;
+  transition: var(--ds-transition);
+}
+.gw-link-wave::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 7px;
+  background-image: var(--ds-wave-pink);
+  background-repeat: repeat-x;
+  background-size: 64px 7px;
+}
+.gw-link-wave:hover {
+  color: var(--ds-pink-600) !important;
+}
+
+/* ==========================================================================
+   Cards (Flat Tactile Color-Blocked Surface + Crisp 2px Outline)
+   ========================================================================== */
+.ds-card {
+  background: var(--ds-color-surface);
+  border: 2px solid var(--ds-color-border);
+  border-radius: var(--ds-radius-lg);
+  padding: var(--ds-space-6);
+}
+.ds-card-interactive { transition: var(--ds-transition); }
+.ds-card-interactive:hover { border-color: var(--ds-navy-800); }
+.ds-card-header { display: flex; align-items: center; justify-content: space-between; gap: var(--ds-space-3); margin-bottom: var(--ds-space-4); flex-wrap: wrap; }
+.ds-card-title { font-family: var(--ds-font-display); font-size: var(--ds-text-lg); font-weight: 900; text-transform: uppercase; }
+
+/* KPI / Stat Cards */
+.ds-stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--ds-space-4); }
+.ds-stat { padding: var(--ds-space-5); display: flex; gap: var(--ds-space-4); align-items: center; }
+.ds-stat-icon {
+  width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center;
+  font-size: 18px; font-weight: 900; flex-shrink: 0;
+  background: var(--ds-navy-800); color: #ffffff;
+}
+.ds-stat-label { font-size: 11.5px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ds-color-text-subtle); }
+.ds-stat-value { font-family: var(--ds-font-display); font-size: 1.75rem; font-weight: 900; color: var(--ds-navy-800); line-height: 1.15; margin-top: 3px; font-variant-numeric: tabular-nums; }
+
+/* ==========================================================================
+   Form Controls (Pill & Tactile 2px Borders)
+   ========================================================================== */
+.ds-field { display: flex; flex-direction: column; gap: 6px; }
+.ds-label { font-size: 12px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ds-navy-800); }
+.ds-input, .ds-select {
+  min-height: 44px; width: 100%; padding: 9px 18px;
+  font: 500 var(--ds-text-sm)/1.4 var(--ds-font-sans); color: var(--ds-navy-800);
+  background: var(--ds-color-surface); border: 2px solid var(--ds-color-border-strong);
+  border-radius: var(--ds-radius-pill); transition: var(--ds-transition);
+}
+select.ds-select, .ds-select { padding-right: 16px; cursor: pointer; }
+.ds-input::placeholder { color: var(--ds-color-text-subtle); }
+.ds-input:hover, .ds-select:hover { border-color: var(--ds-navy-800); }
+.ds-input:focus, .ds-select:focus { outline: none; border-color: var(--ds-pink-500); box-shadow: var(--ds-focus-ring); }
+
+/* ==========================================================================
+   Badges / Category Tags
+   ========================================================================== */
+.ds-badge {
+  display: inline-flex; align-items: center; gap: 5px; padding: 4px 12px;
+  border-radius: var(--ds-radius-pill);
+  font-size: 11px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; line-height: 1.4;
+  background: var(--ds-color-surface-sunken); color: var(--ds-navy-800); border: 1.5px solid transparent;
+  white-space: nowrap;
+}
+.ds-badge-primary { background: var(--ds-navy-800); color: #ffffff; }
+.ds-badge-accent { background: var(--ds-pink-500); color: #ffffff; }
+.ds-badge-teal { background: var(--ds-teal-500); color: #ffffff; }
+.ds-badge-success { background: var(--ds-color-success-soft); color: var(--ds-color-success); }
+.ds-badge-danger { background: var(--ds-color-danger-soft); color: var(--ds-color-danger); }
+.ds-badge-warning { background: var(--ds-color-warning-soft); color: var(--ds-color-warning); }
+.ds-badge-info { background: var(--ds-color-info-soft); color: var(--ds-color-info); }
+.ds-badge-outline { background: transparent; border-color: var(--ds-color-border-strong); color: var(--ds-color-text-muted); }
+
+/* ==========================================================================
+   Alerts, Empty State, Skeleton, Kbd
+   ========================================================================== */
+.ds-alert { display: flex; gap: var(--ds-space-3); align-items: flex-start; padding: 14px 18px; border-radius: var(--ds-radius-lg); border: 2px solid; font-size: var(--ds-text-sm); font-weight: 600; }
+.ds-alert-warning { background: var(--ds-color-warning-soft); border-color: var(--ds-color-warning-border); color: #7a4405; }
+.ds-alert-danger { background: var(--ds-color-danger-soft); border-color: var(--ds-color-danger-border); color: var(--ds-color-danger); }
+
+.ds-empty {
+  text-align: center; padding: var(--ds-space-12) var(--ds-space-6);
+  border: 2px dashed var(--ds-color-border-strong); border-radius: var(--ds-radius-xl);
+  background: var(--ds-color-surface); grid-column: 1 / -1;
+}
+.ds-empty-illustration { width: 140px; height: auto; margin: 0 auto var(--ds-space-4); display: block; }
+.ds-empty-title { font-family: var(--ds-font-display); font-size: var(--ds-text-lg); text-transform: uppercase; color: var(--ds-navy-800); margin-bottom: var(--ds-space-2); font-weight: 900; }
+.ds-empty-text { color: var(--ds-color-text-muted); max-width: 46ch; margin: 0 auto var(--ds-space-5); margin-inline: auto; font-size: var(--ds-text-sm); }
+
+/* Static Skeleton */
+.ds-skeleton { background: var(--ds-color-surface-sunken); border-radius: var(--ds-radius-sm); }
+.ds-skeleton-line { height: 12px; margin-bottom: 10px; }
+.ds-skeleton-line.lg { height: 18px; width: 70%; margin-bottom: 14px; }
+.ds-skeleton-line.sm { width: 45%; }
+.ds-skeleton-pill { height: 36px; width: 130px; border-radius: var(--ds-radius-pill); margin-top: 16px; }
+.ds-skeleton-card { pointer-events: none; }
+
+.ds-kbd { display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: var(--ds-radius-xs); border: 1.5px solid var(--ds-color-border-strong); border-bottom-width: 2.5px; background: var(--ds-color-surface); font: 700 11px/1 var(--ds-font-mono); color: var(--ds-navy-800); }
+
+/* ==========================================================================
+   Great Walstead Color-Blocked Curved Navy Footer
+   ========================================================================== */
+.gw-footer-wave {
+  display: block; width: 100%; height: 46px; line-height: 0; overflow: hidden; background: transparent;
+}
+.gw-footer-wave svg { display: block; width: 100%; height: 100%; }
+
+.ds-footer {
+  background: var(--ds-navy-700);
+  color: rgba(255, 255, 255, 0.88);
+  padding-block: var(--ds-space-10) var(--ds-space-8);
+  font-size: var(--ds-text-sm);
+}
+.ds-footer-inner { display: flex; align-items: center; justify-content: space-between; gap: var(--ds-space-6); flex-wrap: wrap; }
+.ds-footer-heading {
+  font-family: var(--ds-font-display); font-size: 18px; font-weight: 900;
+  text-transform: uppercase; color: var(--ds-pink-500); margin-bottom: 6px; letter-spacing: 0.02em;
+}
+.ds-footer-logos { display: flex; align-items: center; gap: 14px; }
+.ds-footer-logos .logo-pill {
+  background: #ffffff; padding: 8px 16px; border-radius: var(--ds-radius-pill);
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.ds-footer-logos img { height: 28px; width: auto; display: block; }
+
+/* MathJax tidy-up */
+mjx-container[jax="CHTML"][display="true"] { margin: 0.75em 0 !important; overflow-x: auto; overflow-y: hidden; max-width: 100%; padding: 2px 0; }
+mjx-container[jax="CHTML"]:not([display="true"]) { margin: 0 0.12em; vertical-align: -0.15em; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+}

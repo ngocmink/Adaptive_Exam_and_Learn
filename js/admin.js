@@ -37,20 +37,70 @@
 
   function toast(message, type = "info") {
     if (!toastStack) return;
-    const el = document.createElement("div");
-    el.className = `toast ${type}`;
+    const item = document.createElement("div");
+    item.className = `toast ${type}`;
+    item.setAttribute("role", type === "error" ? "alert" : "status");
+    const dot = document.createElement("span");
+    dot.className = "toast-dot";
+    dot.setAttribute("aria-hidden", "true");
     const text = document.createElement("span");
+    text.style.flex = "1";
     text.textContent = message;
     const closeBtn = document.createElement("button");
     closeBtn.type = "button";
     closeBtn.textContent = "×";
-    closeBtn.style.cssText = "border:0;background:transparent;font-size:1.1rem;cursor:pointer;color:inherit;";
-    closeBtn.addEventListener("click", () => el.remove());
-    el.append(text, closeBtn);
-    toastStack.append(el);
+    closeBtn.setAttribute("aria-label", "Đóng thông báo");
+    closeBtn.style.cssText = "border:0;background:transparent;font-size:1.1rem;cursor:pointer;color:rgba(255,255,255,0.75);line-height:1;";
+    closeBtn.addEventListener("click", () => item.remove());
+    item.append(dot, text, closeBtn);
+    toastStack.append(item);
     setTimeout(() => {
-      if (el.isConnected) el.remove();
+      if (item.isConnected) item.remove();
     }, 4200);
+  }
+
+  // Ensure any stray alert() routes through toast notifications
+  window.alert = (msg) => toast(String(msg ?? ""), "info");
+
+  function confirmAction(message, title = "Xác nhận thao tác") {
+    const modal = document.querySelector("#modal-confirm");
+    const titleEl = document.querySelector("#modal-confirm-title");
+    const msgEl = document.querySelector("#modal-confirm-message");
+    const okBtn = document.querySelector("#modal-confirm-ok");
+    const cancelBtn = document.querySelector("#modal-confirm-cancel");
+    const closeBtn = document.querySelector("#modal-confirm-close");
+    if (!modal || !okBtn || !cancelBtn || !msgEl) {
+      return Promise.resolve(true);
+    }
+    if (titleEl) titleEl.textContent = title;
+    msgEl.textContent = message;
+    modal.classList.add("open");
+    okBtn.focus();
+
+    return new Promise((resolve) => {
+      const finish = (accepted) => {
+        modal.classList.remove("open");
+        okBtn.removeEventListener("click", onOk);
+        cancelBtn.removeEventListener("click", onCancel);
+        closeBtn?.removeEventListener("click", onCancel);
+        modal.removeEventListener("click", onBackdrop);
+        document.removeEventListener("keydown", onKey);
+        resolve(accepted);
+      };
+      const onOk = () => finish(true);
+      const onCancel = () => finish(false);
+      const onBackdrop = (e) => {
+        if (e.target === modal) finish(false);
+      };
+      const onKey = (e) => {
+        if (e.key === "Escape") finish(false);
+      };
+      okBtn.addEventListener("click", onOk);
+      cancelBtn.addEventListener("click", onCancel);
+      closeBtn?.addEventListener("click", onCancel);
+      modal.addEventListener("click", onBackdrop);
+      document.addEventListener("keydown", onKey);
+    });
   }
 
   async function requestJson(url, options = {}) {
@@ -526,6 +576,12 @@
 
   function renderOverviewCharts(data) {
     if (typeof window.Chart === "undefined") return;
+    if (window.viseChartTheme) window.viseChartTheme.apply();
+    const theme = window.viseChartTheme;
+    const cNavy = theme ? theme.css("--ds-chart-1", "#1a3667") : "#1a3667";
+    const cRose = theme ? theme.css("--ds-chart-2", "#ed2d7e") : "#ed2d7e";
+    const cTeal = theme ? theme.css("--ds-chart-3", "#2b8a9e") : "#2b8a9e";
+    const cGreen = theme ? theme.css("--ds-chart-6", "#57a773") : "#57a773";
 
     const lineCanvas = document.querySelector("#chart-attempts-line");
     if (lineCanvas) {
@@ -539,12 +595,12 @@
             {
               label: "Số lượt làm bài",
               data: days.map((d) => d.count),
-              borderColor: "#4e73df",
-              backgroundColor: "rgba(78, 115, 223, 0.12)",
+              borderColor: cNavy,
+              backgroundColor: theme ? theme.withAlpha(cNavy, 0.1) : "rgba(26, 54, 103, 0.1)",
               fill: true,
-              tension: 0.35,
+              tension: 0.3,
               pointRadius: 4,
-              pointBackgroundColor: "#4e73df",
+              pointBackgroundColor: cNavy,
               pointBorderColor: "#fff",
               pointBorderWidth: 2,
             },
@@ -553,6 +609,7 @@
         options: {
           responsive: true,
           maintainAspectRatio: false,
+          animation: false,
           plugins: {
             legend: { display: false },
           },
@@ -576,7 +633,7 @@
           datasets: [
             {
               data: hasData ? [dist.passed, dist.failed, dist.in_progress] : [1],
-              backgroundColor: hasData ? ["#1cc88a", "#e74a3b", "#36b9cc"] : ["#e3e6f0"],
+              backgroundColor: hasData ? [cGreen, cRose, cTeal] : ["#e8edf5"],
               hoverBorderColor: "#fff",
               borderWidth: 2,
             },
@@ -585,6 +642,7 @@
         options: {
           responsive: true,
           maintainAspectRatio: false,
+          animation: false,
           cutout: "68%",
           plugins: {
             legend: { position: "bottom" },
@@ -780,7 +838,8 @@
               box.append(
                 actionBtn("Sửa", "btn-outline-primary", () => openLessonModal(l)),
                 actionBtn("Xóa / Lưu trữ", "btn-danger", async () => {
-                  if (!window.confirm(`Xóa hoặc lưu trữ bài học "${l.code}: ${l.title}"?`)) return;
+                  const ok = await confirmAction(`Xóa hoặc lưu trữ bài học "${l.code}: ${l.title}"?`, "Xóa / Lưu trữ bài học");
+                  if (!ok) return;
                   try {
                     const out = await requestJson(`/api/admin/lessons/${l.id}`, { method: "DELETE" });
                     toast(out.message, "success");
@@ -1686,6 +1745,9 @@
 
   function renderAnalyticsCharts(data) {
     if (typeof window.Chart === "undefined") return;
+    if (window.viseChartTheme) window.viseChartTheme.apply();
+    const theme = window.viseChartTheme;
+    const pal = theme ? theme.palette() : ["#1a3667", "#ed2d7e", "#2b8a9e", "#e0a526", "#6b5bb5", "#57a773"];
 
     const scoreCanvas = document.querySelector("#chart-score-dist");
     if (scoreCanvas) {
@@ -1699,7 +1761,7 @@
             {
               label: "Số bài làm",
               data: dist.map((b) => b.count),
-              backgroundColor: ["#e74a3b", "#f6c23e", "#36b9cc", "#4e73df", "#1cc88a"],
+              backgroundColor: [pal[1], pal[3], pal[2], pal[0], pal[5]],
               borderRadius: 6,
             },
           ],
@@ -1707,6 +1769,7 @@
         options: {
           responsive: true,
           maintainAspectRatio: false,
+          animation: false,
           plugins: { legend: { display: false } },
           scales: {
             x: { grid: { display: false } },
@@ -1731,7 +1794,7 @@
           datasets: [
             {
               data: hasData ? [answered, inAssessOnly, unused] : [1],
-              backgroundColor: hasData ? ["#1cc88a", "#4e73df", "#d1d3e2"] : ["#eaecf4"],
+              backgroundColor: hasData ? [pal[5], pal[0], "#cbd5e1"] : ["#e8edf5"],
               borderWidth: 2,
               borderColor: "#ffffff",
             },
@@ -1740,6 +1803,7 @@
         options: {
           responsive: true,
           maintainAspectRatio: false,
+          animation: false,
           cutout: "66%",
           plugins: { legend: { position: "bottom" } },
         },
@@ -1784,7 +1848,8 @@
               box.append(
                 actionBtn("Sửa", "btn-outline-primary", () => openRuleModal(r)),
                 actionBtn("Xóa", "btn-danger", async () => {
-                  if (!window.confirm(`Xóa quy tắc gợi ý #${r.id}?`)) return;
+                  const ok = await confirmAction(`Xóa quy tắc gợi ý #${r.id}?`, "Xóa quy tắc gợi ý");
+                  if (!ok) return;
                   try {
                     await requestJson(`/api/admin/learning-rules/${r.id}`, { method: "DELETE" });
                     toast("Đã xóa quy tắc gợi ý.", "success");

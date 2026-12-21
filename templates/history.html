@@ -5,232 +5,153 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="csrf-token" content="{{ csrf_token() }}">
   <title>Lịch sử làm bài | VISE</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Roboto+Slab:wght@600;700&family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <style>
-    :root {
-      --primary: #4d4ca2;
-      --primary-hover: #3d3c88;
-      --primary-light: #f0f0fa;
-      --accent: #26264a;
-      --text: #24233a;
-      --text-muted: #55536f;
-      --bg: #f6f7fc;
-      --border: #e2e1ef;
-      --success: #1b8a4b;
-      --success-bg: #e7f6ed;
-      --danger: #d32f2f;
-      --danger-bg: #fef2f2;
-      --info: #0369a1;
-      --info-bg: #e0f2fe;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      font-family: 'Work Sans', system-ui, -apple-system, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.55;
-      padding-bottom: 60px;
-    }
-    header {
-      background: #fff;
-      border-bottom: 1px solid var(--border);
-      padding: 15px 24px;
-      box-shadow: 0 2px 10px rgba(0,0,0,0.03);
-    }
-    .header-inner {
-      max-width: 1080px;
-      margin: 0 auto;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 14px;
-      flex-wrap: wrap;
-    }
-    .nav-links {
-      display: flex;
-      align-items: center;
-      gap: 16px;
-    }
-    .nav-links a {
-      color: var(--primary);
-      text-decoration: none;
-      font-weight: 600;
-      font-size: 14.5px;
-    }
-    .nav-links a:hover { text-decoration: underline; }
-    main {
-      max-width: 1080px;
-      margin: 28px auto 0;
-      padding: 0 20px;
-    }
-    h1 {
-      font-family: 'Roboto Slab', serif;
-      font-size: clamp(24px, 3.5vw, 30px);
-      color: var(--accent);
-      margin-bottom: 6px;
-    }
-    .subtitle {
-      color: var(--text-muted);
-      margin-bottom: 22px;
-      font-size: 15px;
-    }
-    .summary-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-      gap: 16px;
-      margin-bottom: 24px;
-    }
-    .kpi {
-      background: #fff;
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 18px 20px;
-      box-shadow: 0 4px 16px rgba(36, 35, 58, 0.04);
-    }
-    .kpi-label { font-size: 13px; font-weight: 600; color: var(--text-muted); margin-bottom: 4px; }
-    .kpi-val { font-size: 26px; font-weight: 700; color: var(--accent); }
-
-    .panel {
-      background: #fff;
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 22px;
-      box-shadow: 0 6px 22px rgba(36, 35, 58, 0.04);
-    }
-    .filters {
-      display: flex;
-      gap: 12px;
-      flex-wrap: wrap;
-      margin-bottom: 18px;
-    }
-    .filters select {
-      padding: 9px 14px;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      background: #fff;
-      font-family: inherit;
-      font-size: 14.5px;
-      color: var(--text);
-    }
-
-    .attempt-list {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-    .attempt-row {
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 16px 18px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 16px;
-      flex-wrap: wrap;
-      background: #fafafc;
-    }
-    .attempt-title { font-family: 'Roboto Slab', serif; font-size: 17.5px; color: var(--accent); }
-    .attempt-meta { font-size: 13.5px; color: var(--text-muted); margin-top: 3px; }
-    .attempt-right {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      flex-wrap: wrap;
-    }
-    .pill {
-      padding: 5px 12px;
-      border-radius: 999px;
-      font-size: 13px;
-      font-weight: 700;
-    }
-    .pill-pass { background: var(--success-bg); color: var(--success); }
-    .pill-fail { background: var(--danger-bg); color: var(--danger); }
-    .pill-progress { background: var(--info-bg); color: var(--info); }
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      padding: 8px 15px;
-      border-radius: 9px;
-      font-weight: 600;
-      font-size: 13.5px;
-      text-decoration: none;
-      border: 1px solid transparent;
-      cursor: pointer;
-    }
-    .btn-primary { background: var(--primary); color: #fff; }
-    .btn-primary:hover { background: var(--primary-hover); }
-    .btn-outline { background: #fff; color: var(--primary); border-color: var(--border); }
-    .btn-outline:hover { background: var(--primary-light); }
-
-    .pagination {
-      display: flex;
-      justify-content: center;
-      gap: 8px;
-      margin-top: 20px;
-    }
-  </style>
+  {% include "partials/_ds_head.html" %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='asset/learner.css') }}">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js" defer></script>
+  <script src="{{ url_for('static', filename='js/chart-theme.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/appbar.js') }}" defer></script>
 </head>
-<body>
-  <header>
-    <div class="header-inner">
-      <div class="nav-links">
-        <a href="{{ url_for('library.learner_page') }}">← Kho học tập</a>
-        <a href="{{ url_for('notebook.mistakes_page') }}">Sổ tay lỗi sai</a>
-        {% if user.role in ['admin', 'teacher'] %}
-          <a href="{{ url_for('admin.admin_page') }}">Trang Quản trị</a>
-        {% endif %}
+<body class="ds">
+  {% with active_nav='history' %}{% include "partials/_learner_appbar.html" %}{% endwith %}
+
+  <!-- Curved Deep Navy Header Block -->
+  <section class="gw-banner">
+    <div class="ds-container ds-page-header" style="margin-bottom:0;">
+      <div>
+        <span class="ds-eyebrow">Thống kê &amp; nhật ký học tập</span>
+        <h1 class="ds-page-title gw-wave">Lịch sử làm bài của bạn</h1>
+        <p class="ds-page-subtitle">Theo dõi xu hướng điểm số, tỷ lệ đạt và xem lại lời giải chi tiết cho từng bài kiểm tra.</p>
       </div>
-      <span style="font-size:14.5px; color:var(--text-muted)">Học viên: <strong>{{ user.full_name }}</strong></span>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a href="{{ url_for('library.practice_page') }}" class="ds-btn ds-btn-accent">🎯 Luyện tập thích ứng</a>
+        <a href="{{ url_for('library.learner_page') }}#courses" class="ds-btn ds-btn-outline-white">+ Làm đề mới</a>
+      </div>
     </div>
-  </header>
+  </section>
+  <div class="gw-curve-bottom" style="background:var(--ds-color-bg);" aria-hidden="true">
+    <svg viewBox="0 0 1440 54" preserveAspectRatio="none">
+      <path fill="#1a3667" d="M0,0 L1440,0 L1440,18 C1160,54 820,4 460,36 C230,52 90,26 0,34 Z"></path>
+    </svg>
+  </div>
 
-  <main>
-    <h1>Lịch sử làm bài của bạn</h1>
-    <p class="subtitle">Theo dõi toàn bộ kết quả bài kiểm tra, bài luyện tập và xem lại lời giải chi tiết.</p>
+  <main id="main-content" class="ds-page" style="padding-top:var(--ds-space-5);">
+    <div class="ds-container">
+      <!-- KPI Summary -->
+      <section class="ds-stat-grid" aria-label="Tổng quan kết quả">
+        <div class="ds-card ds-stat">
+          <div class="ds-stat-icon" aria-hidden="true">✓</div>
+          <div>
+            <div class="ds-stat-label">Đã hoàn thành</div>
+            <div id="sum-total" class="ds-stat-value">--</div>
+          </div>
+        </div>
+        <div class="ds-card ds-stat">
+          <div class="ds-stat-icon" style="background:var(--ds-teal-500);" aria-hidden="true">Ø</div>
+          <div>
+            <div class="ds-stat-label">Điểm trung bình</div>
+            <div id="sum-avg" class="ds-stat-value">--</div>
+          </div>
+        </div>
+        <div class="ds-card ds-stat">
+          <div class="ds-stat-icon" style="background:var(--ds-color-success);" aria-hidden="true">%</div>
+          <div>
+            <div class="ds-stat-label">Tỷ lệ đạt</div>
+            <div id="sum-pass-rate" class="ds-stat-value">--</div>
+          </div>
+        </div>
+        <div class="ds-card ds-stat">
+          <div class="ds-stat-icon" style="background:var(--ds-pink-500);" aria-hidden="true">★</div>
+          <div>
+            <div class="ds-stat-label">Điểm cao nhất</div>
+            <div id="sum-best" class="ds-stat-value">--</div>
+          </div>
+        </div>
+      </section>
 
-    <section class="summary-grid">
-      <div class="kpi">
-        <div class="kpi-label">Tổng số bài đã làm</div>
-        <div id="sum-total" class="kpi-val">--</div>
-      </div>
-      <div class="kpi">
-        <div class="kpi-label">Điểm trung bình</div>
-        <div id="sum-avg" class="kpi-val">--</div>
-      </div>
-      <div class="kpi">
-        <div class="kpi-label">Tỷ lệ đạt</div>
-        <div id="sum-pass-rate" class="kpi-val">--</div>
-      </div>
-      <div class="kpi">
-        <div class="kpi-label">Điểm cao nhất</div>
-        <div id="sum-best" class="kpi-val">--</div>
-      </div>
-    </section>
+      <!-- Chart.js Analytics Row -->
+      <section id="hist-analytics-section" class="history-analytics-grid" aria-label="Biểu đồ kết quả học tập">
+        <div class="ds-card history-chart-card">
+          <div class="ds-card-header">
+            <div>
+              <h2 class="ds-card-title">Xu hướng điểm số gần đây</h2>
+              <p style="font-size:var(--ds-text-xs);color:var(--ds-color-text-subtle);">Tối đa 12 bài hoàn thành gần nhất</p>
+            </div>
+            <span class="ds-badge ds-badge-primary">Thang 100%</span>
+          </div>
+          <div class="history-chart-box">
+            <div id="hist-trend-skeleton" class="ds-skeleton" style="width:100%;height:210px;"></div>
+            <canvas id="hist-trend-chart" style="display:none;" aria-label="Biểu đồ xu hướng điểm số"></canvas>
+          </div>
+        </div>
 
-    <section class="panel">
-      <div class="filters">
-        <select id="hist-subject-filter"><option value="">Tất cả môn học</option></select>
-        <select id="hist-status-filter">
-          <option value="">Tất cả trạng thái</option>
-          <option value="completed">Đã hoàn thành</option>
-          <option value="in_progress">Đang làm dở</option>
-        </select>
-      </div>
-      <p id="hist-message" style="color:var(--text-muted); margin-bottom:12px;">Đang tải lịch sử...</p>
-      <div id="hist-list" class="attempt-list"></div>
-      <div id="hist-pagination" class="pagination"></div>
-    </section>
+        <div class="ds-card history-chart-card">
+          <div class="ds-card-header">
+            <div>
+              <h2 class="ds-card-title">Phân bố kết quả</h2>
+              <p style="font-size:var(--ds-text-xs);color:var(--ds-color-text-subtle);">Đạt · Chưa đạt · Đang làm dở</p>
+            </div>
+          </div>
+          <div class="history-chart-box">
+            <div id="hist-outcome-skeleton" class="ds-skeleton" style="width:100%;height:210px;"></div>
+            <canvas id="hist-outcome-chart" style="display:none;" aria-label="Biểu đồ phân bố kết quả"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <!-- Attempt List Panel -->
+      <section class="ds-card" aria-labelledby="attempt-list-heading">
+        <div class="history-filters">
+          <h2 id="attempt-list-heading" class="ds-card-title gw-wave">Danh sách lần làm bài</h2>
+          <div class="history-filter-controls">
+            <select id="hist-subject-filter" class="ds-select" aria-label="Lọc theo môn học">
+              <option value="">Tất cả môn học</option>
+            </select>
+            <select id="hist-status-filter" class="ds-select" aria-label="Lọc theo trạng thái">
+              <option value="">Tất cả trạng thái</option>
+              <option value="completed">Đã hoàn thành</option>
+              <option value="in_progress">Đang làm dở</option>
+            </select>
+          </div>
+        </div>
+
+        <p id="hist-message" class="learner-message" role="status" aria-live="polite"></p>
+        <div id="hist-list" class="attempt-list" aria-busy="true">
+          {% for _ in range(3) %}
+          <div class="attempt-row ds-skeleton-card" aria-hidden="true">
+            <div style="flex:1;min-width:220px;">
+              <div class="ds-skeleton ds-skeleton-line lg" style="width:48%;margin-bottom:10px;"></div>
+              <div class="ds-skeleton ds-skeleton-line sm" style="width:72%;margin-bottom:0;"></div>
+            </div>
+            <div class="ds-skeleton ds-skeleton-pill" style="margin-top:0;width:130px;"></div>
+          </div>
+          {% endfor %}
+        </div>
+        <div id="hist-pagination" class="learner-pagination"></div>
+      </section>
+    </div>
   </main>
 
   <script>
-    (() => {
+    document.addEventListener("DOMContentLoaded", () => {
       const subjectSelect = document.querySelector("#hist-subject-filter");
       const statusSelect = document.querySelector("#hist-status-filter");
       const listEl = document.querySelector("#hist-list");
       const msgEl = document.querySelector("#hist-message");
       const pagEl = document.querySelector("#hist-pagination");
+      const analyticsSection = document.querySelector("#hist-analytics-section");
+
+      let trendChart = null;
+      let outcomeChart = null;
+
+      const EMPTY_HISTORY_SVG = `
+        <svg class="ds-empty-illustration" viewBox="0 0 160 112" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <rect x="24" y="16" width="112" height="80" rx="14" fill="#EFF3FA" stroke="#1A3667" stroke-width="2.2"/>
+          <path d="M44 72L66 54L86 64L114 38" stroke="#1A3667" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="66" cy="54" r="4.5" fill="#1A3667"/>
+          <circle cx="86" cy="64" r="4.5" fill="#1A3667"/>
+          <circle cx="114" cy="38" r="5.5" fill="#ED2D7E"/>
+        </svg>
+      `;
 
       async function getJson(url) {
         const res = await fetch(url, { headers: { Accept: "application/json" } });
@@ -244,15 +165,149 @@
         return `${Math.floor(sec / 60)}p ${String(sec % 60).padStart(2, "0")}s`;
       }
 
-      async function loadSummary() {
+      function renderListSkeletons() {
+        listEl.setAttribute("aria-busy", "true");
+        listEl.replaceChildren();
+        for (let i = 0; i < 3; i++) {
+          const sk = document.createElement("div");
+          sk.className = "attempt-row ds-skeleton-card";
+          sk.setAttribute("aria-hidden", "true");
+          sk.innerHTML = `
+            <div style="flex:1;min-width:220px;">
+              <div class="ds-skeleton ds-skeleton-line lg" style="width:45%;margin-bottom:10px;"></div>
+              <div class="ds-skeleton ds-skeleton-line sm" style="width:68%;margin-bottom:0;"></div>
+            </div>
+            <div class="ds-skeleton ds-skeleton-pill" style="margin-top:0;width:130px;"></div>
+          `;
+          listEl.append(sk);
+        }
+      }
+
+      async function loadSummaryAndCharts() {
+        const trendSk = document.querySelector("#hist-trend-skeleton");
+        const outcomeSk = document.querySelector("#hist-outcome-skeleton");
+        const trendCanvas = document.querySelector("#hist-trend-chart");
+        const outcomeCanvas = document.querySelector("#hist-outcome-chart");
+
         try {
-          const res = await getJson("/api/attempts/summary");
-          const d = res.data;
+          const [sumRes, recentRes] = await Promise.all([
+            getJson("/api/attempts/summary"),
+            getJson("/api/attempts?limit=20"),
+          ]);
+          const d = sumRes.data;
           document.querySelector("#sum-total").textContent = String(d.completed_attempts);
           document.querySelector("#sum-avg").textContent = `${d.average_score}/100`;
           document.querySelector("#sum-pass-rate").textContent = `${d.pass_rate}%`;
           document.querySelector("#sum-best").textContent = `${d.best_score}/100`;
-        } catch {}
+
+          if (trendSk) trendSk.style.display = "none";
+          if (outcomeSk) outcomeSk.style.display = "none";
+
+          const allRows = recentRes.data || [];
+          if (!allRows.length || !window.Chart) {
+            if (analyticsSection) analyticsSection.style.display = "none";
+            return;
+          }
+
+          if (window.viseChartTheme) window.viseChartTheme.apply();
+          const theme = window.viseChartTheme;
+          const cNavy = theme ? theme.css("--ds-chart-1", "#1a3667") : "#1a3667";
+          const cPink = theme ? theme.css("--ds-chart-2", "#ed2d7e") : "#ed2d7e";
+          const cTeal = theme ? theme.css("--ds-chart-3", "#1fb6d4") : "#1fb6d4";
+
+          const completedRows = allRows.filter((r) => r.status === "completed" && r.score !== null).slice(0, 12).reverse();
+          if (trendCanvas && completedRows.length) {
+            trendCanvas.style.display = "block";
+            if (trendChart) trendChart.destroy();
+            trendChart = new window.Chart(trendCanvas, {
+              type: "line",
+              data: {
+                labels: completedRows.map((r, idx) =>
+                  r.start_time
+                    ? new Date(r.start_time).toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit" })
+                    : `#${idx + 1}`
+                ),
+                datasets: [
+                  {
+                    label: "Điểm đạt được (%)",
+                    data: completedRows.map((r) => r.score),
+                    borderColor: cNavy,
+                    backgroundColor: theme ? theme.withAlpha(cNavy, 0.12) : "rgba(26,54,103,0.12)",
+                    pointBackgroundColor: completedRows.map((r) => (r.is_passed ? cNavy : cPink)),
+                    pointBorderColor: "#ffffff",
+                    pointBorderWidth: 2,
+                    pointRadius: 5,
+                    fill: true,
+                  },
+                ],
+              },
+              options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                animation: false,
+                plugins: {
+                  legend: { display: false },
+                  tooltip: {
+                    callbacks: {
+                      title: (items) => {
+                        const row = completedRows[items[0]?.dataIndex];
+                        return row ? `${row.assessment_title} (${row.subject_name})` : "";
+                      },
+                      label: (item) => {
+                        const row = completedRows[item.dataIndex];
+                        if (!row) return `${item.formattedValue}%`;
+                        return `Điểm: ${row.score}% · ${row.is_passed ? "Đạt" : "Chưa đạt"} (${row.correct_answers}/${row.total_questions} câu đúng)`;
+                      },
+                    },
+                  },
+                },
+                scales: {
+                  y: { min: 0, max: 100, ticks: { stepSize: 25, callback: (v) => `${v}%` } },
+                  x: { grid: { display: false } },
+                },
+              },
+            });
+          } else if (trendCanvas) {
+            trendCanvas.parentElement.innerHTML = `<div class="learner-mini-chart-empty" style="justify-content:center;">Hoàn thành ít nhất 1 bài kiểm tra để xem đường xu hướng điểm số.</div>`;
+          }
+
+          const failedCount = Math.max(0, (d.completed_attempts || 0) - (d.passed_count || 0));
+          const inProgCount = d.in_progress_attempts || 0;
+          const passedCount = d.passed_count || 0;
+          if (outcomeCanvas && (passedCount + failedCount + inProgCount) > 0) {
+            outcomeCanvas.style.display = "block";
+            if (outcomeChart) outcomeChart.destroy();
+            outcomeChart = new window.Chart(outcomeCanvas, {
+              type: "doughnut",
+              data: {
+                labels: ["Đạt yêu cầu", "Chưa đạt", "Đang làm dở"],
+                datasets: [
+                  {
+                    data: [passedCount, failedCount, inProgCount],
+                    backgroundColor: [cNavy, cPink, cTeal],
+                  },
+                ],
+              },
+              options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                animation: false,
+                cutout: "66%",
+                plugins: {
+                  legend: { position: "bottom" },
+                  tooltip: {
+                    callbacks: {
+                      label: (ctx) => `${ctx.label}: ${ctx.formattedValue} bài`,
+                    },
+                  },
+                },
+              },
+            });
+          }
+        } catch {
+          if (trendSk) trendSk.style.display = "none";
+          if (outcomeSk) outcomeSk.style.display = "none";
+        }
       }
 
       async function loadSubjects() {
@@ -265,8 +320,8 @@
       }
 
       async function loadAttempts(page = 1) {
-        msgEl.textContent = "Đang tải lịch sử...";
-        listEl.replaceChildren();
+        msgEl.textContent = "";
+        renderListSkeletons();
         pagEl.replaceChildren();
 
         const params = new URLSearchParams({ page: String(page), limit: "10" });
@@ -276,45 +331,59 @@
         try {
           const res = await getJson(`/api/attempts?${params}`);
           const rows = res.data || [];
+          listEl.setAttribute("aria-busy", "false");
+          listEl.replaceChildren();
+
           if (!rows.length) {
-            msgEl.textContent = "";
             const emptyBox = document.createElement("div");
-            emptyBox.style.cssText = "text-align:center;padding:34px 16px;border:1px dashed var(--border);border-radius:12px;background:#fafafc;";
+            emptyBox.className = "ds-empty";
+            emptyBox.innerHTML = EMPTY_HISTORY_SVG;
             const h = document.createElement("h3");
+            h.className = "ds-empty-title";
             h.textContent = "Chưa có lịch sử làm bài";
-            h.style.cssText = "color:var(--accent);margin-bottom:8px;";
             const p = document.createElement("p");
-            p.textContent = "Bạn chưa hoàn thành bài thi nào khớp bộ lọc. Hãy vào kho học tập để bắt đầu làm bài.";
-            p.style.cssText = "color:var(--text-muted);margin-bottom:16px;font-size:14.5px;";
+            p.className = "ds-empty-text";
+            p.textContent = "Bạn chưa có lần làm bài nào khớp với bộ lọc hiện tại. Hãy chọn một đề ôn tập trong kho học tập để bắt đầu.";
             const cta = document.createElement("a");
             cta.href = "/account#courses";
-            cta.className = "btn btn-primary";
+            cta.className = "ds-btn ds-btn-accent";
             cta.textContent = "Đi tới Kho học tập";
             emptyBox.append(h, p, cta);
             listEl.append(emptyBox);
             return;
           }
-          msgEl.textContent = "";
 
           rows.forEach((item) => {
             const card = document.createElement("article");
             card.className = "attempt-row";
 
             const left = document.createElement("div");
+            left.className = "attempt-main";
+
+            const titleRow = document.createElement("div");
+            titleRow.className = "attempt-title-row";
+
             const title = document.createElement("div");
             title.className = "attempt-title";
             title.textContent = item.assessment_title;
+            titleRow.append(title);
+
+            if (item.subject_name) {
+              const subjBadge = document.createElement("span");
+              subjBadge.className = "ds-badge ds-badge-primary";
+              subjBadge.textContent = item.subject_name;
+              titleRow.append(subjBadge);
+            }
 
             const meta = document.createElement("div");
             meta.className = "attempt-meta";
             const parts = [
-              item.subject_name,
-              `${item.correct_answers}/${item.total_questions} câu đúng`,
+              item.status === "completed" ? `${item.correct_answers}/${item.total_questions} câu đúng` : "",
               item.start_time ? new Date(item.start_time).toLocaleString("vi-VN") : "",
               item.duration_seconds !== null ? `Thời gian: ${formatDuration(item.duration_seconds)}` : "",
             ];
             meta.textContent = parts.filter(Boolean).join(" · ");
-            left.append(title, meta);
+            left.append(titleRow, meta);
 
             const right = document.createElement("div");
             right.className = "attempt-right";
@@ -334,19 +403,19 @@
 
             if (item.status === "in_progress") {
               const contBtn = document.createElement("a");
-              contBtn.className = "btn btn-primary";
+              contBtn.className = "ds-btn ds-btn-accent ds-btn-sm";
               contBtn.href = item.quiz_url;
-              contBtn.textContent = "Tiếp tục làm";
+              contBtn.textContent = "Tiếp tục làm →";
               right.append(contBtn);
             } else {
               const viewBtn = document.createElement("a");
-              viewBtn.className = "btn btn-outline";
+              viewBtn.className = "ds-btn ds-btn-secondary ds-btn-sm";
               viewBtn.href = item.results_url;
               viewBtn.textContent = "Xem lại bài làm";
               right.append(viewBtn);
 
               const retakeBtn = document.createElement("a");
-              retakeBtn.className = "btn btn-primary";
+              retakeBtn.className = "ds-btn ds-btn-primary ds-btn-sm";
               retakeBtn.href = item.quiz_url + "&retake=1";
               retakeBtn.textContent = "Làm lại";
               right.append(retakeBtn);
@@ -361,13 +430,15 @@
             for (let p = 1; p <= pag.total_pages; p++) {
               const btn = document.createElement("button");
               btn.type = "button";
-              btn.className = "btn " + (p === pag.page ? "btn-primary" : "btn-outline");
+              btn.className = "learner-page-btn" + (p === pag.page ? " active" : "");
               btn.textContent = String(p);
               btn.addEventListener("click", () => loadAttempts(p));
               pagEl.append(btn);
             }
           }
         } catch (err) {
+          listEl.setAttribute("aria-busy", "false");
+          listEl.replaceChildren();
           msgEl.textContent = err.message;
         }
       }
@@ -375,10 +446,10 @@
       subjectSelect.addEventListener("change", () => loadAttempts(1));
       statusSelect.addEventListener("change", () => loadAttempts(1));
 
-      loadSummary();
+      loadSummaryAndCharts();
       loadSubjects();
       loadAttempts(1);
-    })();
+    });
   </script>
 </body>
 </html>
