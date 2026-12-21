@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
   <title>Kết quả bài thi | {{ assessment.title }}</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -341,6 +342,7 @@
       <div class="header-links">
         <a href="{{ url_for('library.learner_page') }}" class="back-link">← Kho học tập</a>
         <a href="{{ url_for('library.history_page') }}" class="back-link">Lịch sử làm bài</a>
+        <a href="{{ url_for('reports.my_reports_page') }}" class="back-link">Báo lỗi của tôi</a>
         {% if user.role in ['admin', 'teacher'] %}
           <a href="{{ url_for('admin.admin_page') }}#attempts" class="back-link">Quay lại Quản trị</a>
         {% endif %}
@@ -558,6 +560,9 @@
                 ✗ Sai (0 điểm)
               {% endif %}
             </span>
+            {% if not is_staff_view %}
+              <button type="button" class="qr-trigger" style="margin-left:auto" data-report-question="{{ item.question.id }}" data-report-attempt="{{ attempt.id }}" title="Báo lỗi câu hỏi này cho giáo viên">⚑ Báo lỗi</button>
+            {% endif %}
           </div>
 
           <div class="review-q-text">{{ item.question.content | math_format }}</div>
@@ -596,6 +601,7 @@
     </section>
   </main>
 
+  <script src="{{ url_for('static', filename='js/question_report.js') }}" defer></script>
   <script>
     (() => {
       const tabs = document.querySelectorAll(".filter-tab");

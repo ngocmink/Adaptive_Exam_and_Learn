@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <title>Báo lỗi của tôi | VISE</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto+Slab:wght@600;700&family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #4d4ca2; --primary-hover: #3d3c88; --primary-light: #f0f0fa;
+      --accent: #26264a; --text: #24233a; --text-muted: #55536f;
+      --bg: #f6f7fc; --border: #e2e1ef;
+      --success: #1b8a4b; --success-bg: #e7f6ed;
+      --danger: #d32f2f; --danger-bg: #fef2f2;
+      --warning: #b45309; --warning-bg: #fffbeb;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Work Sans', system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; padding-bottom: 60px; }
+    header { background: #fff; border-bottom: 1px solid var(--border); padding: 14px 24px; box-shadow: 0 2px 10px rgba(0,0,0,0.03); position: sticky; top: 0; z-index: 90; }
+    .header-inner { max-width: 1040px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .header-links { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+    .header-links a { color: var(--primary); text-decoration: none; font-weight: 600; font-size: 14.5px; }
+    .header-links a:hover { text-decoration: underline; }
+    main { max-width: 1040px; margin: 28px auto 0; padding: 0 20px; }
+    .card { background: #fff; border: 1px solid var(--border); border-radius: 16px; padding: 24px; box-shadow: 0 6px 24px rgba(36,35,58,0.04); margin-bottom: 18px; }
+    h1 { font-family: 'Roboto Slab', serif; font-size: clamp(22px, 3vw, 28px); color: var(--accent); margin-bottom: 6px; }
+    .sub { color: var(--text-muted); font-size: 14.5px; margin-bottom: 16px; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+    .tab { border: 1px solid var(--border); background: #fff; border-radius: 999px; padding: 6px 16px; font-weight: 600; font-size: 14px; cursor: pointer; color: var(--text); font-family: inherit; }
+    .tab[aria-selected="true"] { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .tab .count { opacity: .8; font-weight: 500; }
+    .badge { font-size: 12.5px; font-weight: 600; padding: 3px 10px; border-radius: 999px; background: #eef2f6; color: #475569; white-space: nowrap; }
+    .badge.pending { background: var(--warning-bg); color: var(--warning); }
+    .badge.resolved { background: var(--success-bg); color: var(--success); }
+    .badge.rejected { background: var(--danger-bg); color: var(--danger); }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 9px 16px; border-radius: 10px; border: 1px solid transparent; font: inherit; font-weight: 600; font-size: 14px; cursor: pointer; text-decoration: none; }
+    .btn-primary { background: var(--primary); color: #fff; } .btn-primary:hover { background: var(--primary-hover); }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-danger { background: #fff; color: var(--danger); border-color: #f3c4c4; }
+    .btn-outline { background: #fff; color: var(--text); border-color: var(--border); }
+    .btn-sm { padding: 6px 12px; font-size: 13px; }
+    .btn:disabled { opacity: .55; cursor: default; }
+    .hidden { display: none !important; }
+    .empty { text-align: center; color: var(--text-muted); padding: 36px 10px; }
+    .pager { display: flex; justify-content: center; align-items: center; gap: 12px; margin-top: 8px; font-size: 14px; }
+    .msg { color: var(--danger); font-weight: 600; min-height: 1em; }
+    .q-text { font-size: 15.5px; font-weight: 500; white-space: pre-wrap; }
+    .quote { background: var(--primary-light); border-radius: 10px; padding: 10px 12px; font-size: 14px; white-space: pre-wrap; }
+    .response { background: var(--success-bg); border-radius: 10px; padding: 10px 12px; font-size: 14px; white-space: pre-wrap; }
+    .response.rejected { background: var(--danger-bg); }
+    .meta { font-size: 13px; color: var(--text-muted); }
+    .report { border: 1px solid var(--border); border-radius: 14px; padding: 18px; margin-bottom: 14px; background: #fff; display: grid; gap: 10px; }
+    .report-head { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .badges { display: flex; gap: 6px; flex-wrap: wrap; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div class="header-links">
+        <a href="{{ url_for('library.learner_page') }}">← Kho học tập</a>
+        <a href="{{ url_for('library.practice_page') }}">Luyện tập thích ứng</a>
+        <a href="{{ url_for('library.history_page') }}">Lịch sử làm bài</a>
+      </div>
+      <span style="font-size:14px; color:var(--text-muted)">Học viên: <strong>{{ user.full_name }}</strong></span>
+    </div>
+  </header>
+
+  <main>
+    <section class="card">
+      <h1>⚑ Báo lỗi của tôi</h1>
+      <p class="sub">Các câu hỏi bạn đã báo lỗi và phản hồi của giáo viên. Bạn có thể báo lỗi một câu ở trang kết quả bài thi hoặc ngay sau khi trả lời trong chế độ luyện tập.</p>
+      <div class="tabs" role="tablist">
+        <button class="tab" role="tab" type="button" data-status="" aria-selected="true">Tất cả</button>
+        <button class="tab" role="tab" type="button" data-status="pending" aria-selected="false">Chờ xử lý</button>
+        <button class="tab" role="tab" type="button" data-status="resolved" aria-selected="false">Đã sửa</button>
+        <button class="tab" role="tab" type="button" data-status="rejected" aria-selected="false">Từ chối</button>
+      </div>
+      <p id="page-message" class="msg"></p>
+    </section>
+
+    <section id="report-list"></section>
+    <div class="pager">
+      <button id="btn-prev" class="btn btn-outline btn-sm" type="button" disabled>← Trước</button>
+      <span id="pager-info"></span>
+      <button id="btn-next" class="btn btn-outline btn-sm" type="button" disabled>Sau →</button>
+    </div>
+  </main>
+  <script src="{{ url_for('static', filename='js/reports.js') }}" defer></script>
+</body>
+</html>

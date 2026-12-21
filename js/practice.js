@@ -163,6 +163,7 @@
     });
 
     feedbackEl.classList.add("hidden");
+    feedbackEl.querySelectorAll(".qr-trigger").forEach((b) => b.remove());
     checkBtn.classList.remove("hidden");
     checkBtn.disabled = true;
     nextBtn.classList.add("hidden");
@@ -219,6 +220,16 @@
       const deltaSign = d.level_delta >= 0 ? `+${d.level_delta}` : String(d.level_delta);
       fbLevelEl.textContent = `Trình độ cập nhật: ${d.previous_level} → ${d.new_level}/10 (${deltaSign} · ${d.level_tier})`;
       fbExpEl.textContent = d.explanation ? `💡 Giải thích: ${d.explanation}` : "";
+      if (window.QuestionReport) {
+        const reportBtn = document.createElement("button");
+        reportBtn.type = "button";
+        reportBtn.className = "qr-trigger";
+        reportBtn.style.marginTop = "8px";
+        reportBtn.textContent = "⚑ Báo lỗi câu này";
+        reportBtn.dataset.reportQuestion = String(d.question_id);
+        reportBtn.dataset.reportAttempt = String(activeAttemptId);
+        fbExpEl.after(reportBtn);
+      }
       liveScoreEl.textContent = `Đúng: ${d.correct_answers} / ${d.answered_count} câu`;
 
       sessLevelEl.textContent = `Trình độ: ${d.new_level}/10 (${deltaSign})`;
