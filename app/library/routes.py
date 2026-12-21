@@ -198,42 +198,427 @@ def practice_page():
     )
 
 
+def _wants_json_response():
+    best = request.accept_mimetypes.best_match(["application/json", "text/html"])
+    return (
+        best == "application/json"
+        and request.accept_mimetypes["application/json"] > request.accept_mimetypes["text/html"]
+    )
+
+
+def _render_reading_error(status, title, message, hint=None):
+    if _wants_json_response():
+        return error_response(message, status=status)
+    return (
+        render_template(
+            "material_reader.html",
+            material=None,
+            reader=None,
+            error_state={
+                "status": status,
+                "title": title,
+                "message": message,
+                "hint": hint,
+            },
+            user=g.current_user,
+        ),
+        status,
+    )
+
+
+def _assessment_type_label(assess_type):
+    return {
+        "quiz": "Bài kiểm tra ngắn",
+        "exam": "Đề thi tổng hợp",
+        "practice": "Bài luyện tập",
+    }.get(assess_type, "Đề ôn tập")
+
+
+def _build_material_reader_context(material, user):
+    Lesson = get_model("Lesson")
+    LessonMaterial = get_model("LessonMaterial")
+    Question = get_model("Question")
+    QuestionLesson = get_model("QuestionLesson")
+    Assessment = get_model("Assessment")
+    AssessmentQuestion = get_model("AssessmentQuestion")
+    LearningRule = get_model("LearningRule")
+    Material = get_model("Material")
+
+    linked_lessons = db.session.scalars(
+        select(Lesson)
+        .join(LessonMaterial, LessonMaterial.lesson_id == Lesson.id)
+        .where(
+            LessonMaterial.material_id == material.id,
+            Lesson.status == "published",
+        )
+        .order_by(LessonMaterial.order_num.asc(), Lesson.order_num.asc(), Lesson.id.asc())
+    ).all()
+    linked_lesson_ids = [lesson.id for lesson in linked_lessons]
+    primary_lesson = linked_lessons[0] if linked_lessons else None
+
+    if material.title and material.title.strip():
+        display_title = material.title.strip()
+    elif linked_lessons:
+        if len(linked_lessons) == 1:
+            display_title = f"{linked_lessons[0].code}: {linked_lessons[0].title}"
+        else:
+            codes = " & ".join(
+                l.code.split("-")[-1] if idx > 0 else l.code
+                for idx, l in enumerate(linked_lessons)
+            )
+            titles = " & ".join(l.title for l in linked_lessons)
+            display_title = f"{codes}: {titles}"
+    else:
+        display_title = "Tài liệu học tập"
+
+    difficulty_value = float(material.difficulty)
+    difficulty_display = f"{difficulty_value:g}"
+    difficulty_tier = level_tier_label(difficulty_value)
+    created_at_display = (
+        material.created_at.strftime("%d/%m/%Y") if material.created_at else None
+    )
+
+    source_info = inspect_material_source(material)
+    file_url = url_for("library.material_file", material_id=material.id)
+    download_url = url_for("library.material_file", material_id=material.id, download=1)
+
+    subject_questions = db.session.scalars(
+        select(Question)
+        .options(selectinload(Question.options))
+        .where(Question.subject_id == material.subject_id, Question.is_active.is_(True))
+    ).all()
+    usable_qids = {q.id for q in subject_questions if is_usable_question(q)}
+    subject_question_count = len(usable_qids)
+
+    primary_lesson_q_count = 0
+    if primary_lesson is not None and usable_qids:
+        primary_qids = set(
+            db.session.scalars(
+                select(QuestionLesson.question_id).where(
+                    QuestionLesson.lesson_id == primary_lesson.id,
+                    QuestionLesson.question_id.in_(usable_qids),
+                )
+            ).all()
+        )
+        primary_lesson_q_count = len(primary_qids)
+
+    if primary_lesson is not None and primary_lesson_q_count > 0:
+        practice_lesson_id = primary_lesson.id
+        practice_url = url_for(
+            "library.practice_page",
+            subject_id=material.subject_id,
+            lesson_id=primary_lesson.id,
+        )
+        practice_scope_label = f"{primary_lesson.code} — {primary_lesson.title}"
+        practice_available_questions = primary_lesson_q_count
+    else:
+        practice_lesson_id = None
+        practice_url = url_for("library.practice_page", subject_id=material.subject_id)
+        practice_scope_label = material.subject.name
+        practice_available_questions = subject_question_count
+
+    level_info = estimate_user_level(
+        user.id,
+        material.subject_id,
+        lesson_id=practice_lesson_id,
+    )
+
+    # Related active assessments (direct material link -> lesson link -> same subject)
+    candidate_assessments = db.session.scalars(
+        select(Assessment)
+        .where(
+            Assessment.subject_id == material.subject_id,
+            Assessment.is_active.is_(True),
+            or_(Assessment.description.is_(None), Assessment.description != ADAPTIVE_MARKER),
+        )
+        .order_by(Assessment.id.asc())
+    ).all()
+
+    related_assessments = []
+    if candidate_assessments:
+        cand_ids = [a.id for a in candidate_assessments]
+        q_counts = dict(
+            db.session.execute(
+                select(AssessmentQuestion.assessment_id, func.count(AssessmentQuestion.id))
+                .join(Question, Question.id == AssessmentQuestion.question_id)
+                .where(
+                    AssessmentQuestion.assessment_id.in_(cand_ids),
+                    Question.is_active.is_(True),
+                )
+                .group_by(AssessmentQuestion.assessment_id)
+            ).all()
+        )
+
+        direct_aids = set()
+        lesson_rule_aids = set()
+        internal_rules = db.session.scalars(
+            select(LearningRule).where(
+                LearningRule.subject_id == material.subject_id,
+                or_(
+                    LearningRule.target_material_id == material.id,
+                    LearningRule.trigger_condition.like(f"{ASSESSMENT_LESSON_PREFIX}%"),
+                ),
+            )
+        ).all()
+        for rule in internal_rules:
+            tc = rule.trigger_condition or ""
+            if tc.startswith(ASSESSMENT_MATERIAL_PREFIX) and rule.target_material_id == material.id:
+                try:
+                    direct_aids.add(int(tc[len(ASSESSMENT_MATERIAL_PREFIX):]))
+                except ValueError:
+                    pass
+            elif linked_lesson_ids and tc.startswith(ASSESSMENT_LESSON_PREFIX):
+                parts = tc[len(ASSESSMENT_LESSON_PREFIX):].split(":", 1)
+                if len(parts) == 2:
+                    try:
+                        aid, lid = int(parts[0]), int(parts[1])
+                        if lid in linked_lesson_ids:
+                            lesson_rule_aids.add(aid)
+                    except ValueError:
+                        pass
+
+        lesson_q_aids = set()
+        if linked_lesson_ids:
+            lesson_q_aids = set(
+                db.session.scalars(
+                    select(AssessmentQuestion.assessment_id)
+                    .join(QuestionLesson, QuestionLesson.question_id == AssessmentQuestion.question_id)
+                    .where(
+                        AssessmentQuestion.assessment_id.in_(cand_ids),
+                        QuestionLesson.lesson_id.in_(linked_lesson_ids),
+                    )
+                    .distinct()
+                ).all()
+            )
+
+        ranked = []
+        for assess in candidate_assessments:
+            q_cnt = int(q_counts.get(assess.id, 0))
+            if assess.id in direct_aids:
+                priority = 0
+                reason = "Gắn trực tiếp với tài liệu này"
+            elif assess.id in lesson_rule_aids or assess.id in lesson_q_aids:
+                priority = 1
+                reason = "Cùng bài học với tài liệu"
+            else:
+                priority = 2
+                reason = f"Cùng môn {material.subject.name}"
+            ranked.append((0 if q_cnt > 0 else 1, priority, assess.id, assess, q_cnt, reason))
+
+        ranked.sort(key=lambda item: (item[0], item[1], item[2]))
+        for _, _, _, assess, q_cnt, reason in ranked[:3]:
+            related_assessments.append(
+                {
+                    "id": assess.id,
+                    "title": assess.title,
+                    "type": assess.type,
+                    "type_label": _assessment_type_label(assess.type),
+                    "duration_minutes": assess.duration_minutes,
+                    "pass_score": assess.pass_score,
+                    "question_count": q_cnt,
+                    "match_reason": reason,
+                    "quiz_url": url_for("library.quiz_page", id=assess.id),
+                }
+            )
+
+    # Related active materials in same lessons / same subject
+    sibling_materials = db.session.scalars(
+        select(Material)
+        .where(
+            Material.subject_id == material.subject_id,
+            Material.is_active.is_(True),
+            Material.id != material.id,
+        )
+        .order_by(Material.id.asc())
+    ).all()
+    same_lesson_mids = set()
+    if linked_lesson_ids and sibling_materials:
+        same_lesson_mids = set(
+            db.session.scalars(
+                select(LessonMaterial.material_id).where(
+                    LessonMaterial.lesson_id.in_(linked_lesson_ids),
+                    LessonMaterial.material_id != material.id,
+                )
+            ).all()
+        )
+    sibling_materials.sort(key=lambda m: (0 if m.id in same_lesson_mids else 1, m.id))
+    related_materials = [
+        {
+            "id": item.id,
+            "title": (item.title or "").strip() or f"Tài liệu #{item.id}",
+            "difficulty_display": f"{float(item.difficulty):g}",
+            "difficulty_tier": level_tier_label(item.difficulty),
+            "same_lesson": item.id in same_lesson_mids,
+            "reading_url": url_for("library.reading_page", id=item.id),
+        }
+        for item in sibling_materials[:4]
+    ]
+
+    library_filter_url = (
+        url_for("library.learner_page") + f"?lesson_id={primary_lesson.id}#courses"
+        if primary_lesson is not None
+        else url_for("library.learner_page") + f"?subject_id={material.subject_id}#courses"
+    )
+
+    return {
+        "display_title": display_title,
+        "difficulty_value": difficulty_value,
+        "difficulty_display": difficulty_display,
+        "difficulty_tier": difficulty_tier,
+        "created_at_display": created_at_display,
+        "lessons": [
+            {
+                "id": lesson.id,
+                "code": lesson.code,
+                "title": lesson.title,
+                "objectives": lesson.objectives,
+                "filter_url": url_for("library.learner_page") + f"?lesson_id={lesson.id}#courses",
+                "practice_url": url_for(
+                    "library.practice_page",
+                    subject_id=material.subject_id,
+                    lesson_id=lesson.id,
+                ),
+            }
+            for lesson in linked_lessons
+        ],
+        "primary_lesson": primary_lesson,
+        "file_url": file_url,
+        "download_url": download_url,
+        "download_filename": source_info["download_filename"],
+        "source_kind": source_info["source_kind"],
+        "source_label": source_info["source_label"],
+        "initial_file_error": source_info["initial_error"],
+        "practice_cta": {
+            "url": practice_url,
+            "scope_label": practice_scope_label,
+            "is_lesson_scoped": practice_lesson_id is not None,
+            "available_questions": practice_available_questions,
+            "subject_questions": subject_question_count,
+            "user_level": level_info["level"],
+            "user_tier": level_info["tier"],
+            "answered_count": level_info["answered_count"],
+        },
+        "related_assessments": related_assessments,
+        "related_materials": related_materials,
+        "library_filter_url": library_filter_url,
+    }
+
+
 @library_bp.get("/reading")
 @login_required
 def reading_page():
+    raw_id = (request.args.get("id") or "").strip()
     try:
-        material_id = int(request.args.get("id", ""))
-        Material = get_model("Material")
+        material_id = int(raw_id)
+        if material_id <= 0:
+            raise ValueError("Invalid material id")
     except ValueError:
-        return error_response("Thiếu hoặc sai mã tài liệu.", status=400)
-    except RuntimeError as exc:
-        return error_response(str(exc), status=503)
+        return _render_reading_error(
+            400,
+            "Thiếu hoặc sai mã tài liệu",
+            "Liên kết mở tài liệu không hợp lệ hoặc thiếu tham số mã tài liệu.",
+            "Vui lòng quay lại kho học tập và chọn một tài liệu để mở trình đọc PDF.",
+        )
 
-    material = db.session.get(Material, material_id)
-    if material is None or not material.is_active or not material.subject or not material.subject.is_active:
-        return error_response("Không tìm thấy tài liệu.", status=404)
-    return render_template("material_reader.html", material=material, user=g.current_user)
+    try:
+        Material = get_model("Material")
+        material = db.session.get(Material, material_id)
+    except RuntimeError:
+        return _render_reading_error(
+            503,
+            "Hệ thống tài liệu tạm thời chưa sẵn sàng",
+            "Dịch vụ cơ sở dữ liệu hoặc mô hình tài liệu hiện chưa sẵn sàng để phục vụ.",
+            "Vui lòng thử tải lại trang sau ít phút hoặc quay lại kho học tập.",
+        )
+    except SQLAlchemyError:
+        db.session.rollback()
+        return _render_reading_error(
+            503,
+            "Không thể kết nối cơ sở dữ liệu tài liệu",
+            "Máy chủ đang tạm thời gián đoạn khi truy xuất thông tin tài liệu.",
+            "Hãy thử tải lại trang sau giây lát hoặc báo cho quản trị viên nếu lỗi tiếp diễn.",
+        )
+
+    if (
+        material is None
+        or not material.is_active
+        or not material.subject
+        or not material.subject.is_active
+    ):
+        return _render_reading_error(
+            404,
+            "Không tìm thấy tài liệu",
+            "Tài liệu bạn yêu cầu không tồn tại, đã bị tạm ẩn hoặc môn học tương ứng đang ngừng kích hoạt.",
+            "Hãy quay lại kho học tập để chọn tài liệu khác hoặc chuyển sang luyện tập thích ứng.",
+        )
+
+    try:
+        reader_ctx = _build_material_reader_context(material, g.current_user)
+    except (RuntimeError, SQLAlchemyError):
+        db.session.rollback()
+        return _render_reading_error(
+            503,
+            "Không thể tải dữ liệu trình đọc PDF",
+            "Hệ thống gặp sự cố tạm thời khi tổng hợp metadata và gợi ý luyện tập cho tài liệu.",
+            "Vui lòng thử tải lại trang sau ít phút.",
+        )
+
+    return render_template(
+        "material_reader.html",
+        material=material,
+        reader=reader_ctx,
+        error_state=None,
+        user=g.current_user,
+    )
 
 
 @library_bp.get("/api/materials/<int:material_id>/file")
 @private_response
 @login_required
 def material_file(material_id):
-    Material = get_model("Material")
+    try:
+        Material = get_model("Material")
+    except RuntimeError as exc:
+        return error_response(str(exc), status=503)
+
     material = db.session.get(Material, material_id)
     # Current library policy: every signed-in role may read active content.
-    if material is None or not material.is_active or not material.subject.is_active:
+    if (
+        material is None
+        or not material.is_active
+        or not material.subject
+        or not material.subject.is_active
+    ):
         return error_response("Material not found.", status=404)
+
+    is_download = request.args.get("download", "").strip().lower() in {"1", "true", "yes"}
     try:
         if material.storage_path:
             target = create_pdf_url(material.storage_bucket, material.storage_path)
-        else:
-            target = legacy_pdf_url(material.file_url)
+            if is_download:
+                target = append_download_param(
+                    target,
+                    safe_pdf_filename(material.title, material.storage_path),
+                )
+            return redirect(target)
+
+        target = legacy_pdf_url(material.file_url)
+        relpath = local_pdf_relpath(material.file_url)
+        if relpath is not None:
+            if not local_pdf_exists(relpath):
+                return error_response("PDF file was not found on server.", status=404)
+            if is_download:
+                return send_from_directory(
+                    ROOT / "pdf",
+                    relpath,
+                    as_attachment=True,
+                    download_name=safe_pdf_filename(material.title, relpath),
+                )
+        return redirect(target)
     except StorageError as error:
         return error_response(str(error), status=error.status)
     except ValueError:
         return error_response("Invalid material storage location.", status=404)
-    return redirect(target)
 
 
 @library_bp.route("/quiz", methods=["GET", "POST"])
