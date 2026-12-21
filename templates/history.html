@@ -177,6 +177,7 @@
     <div class="header-inner">
       <div class="nav-links">
         <a href="{{ url_for('library.learner_page') }}">← Kho học tập</a>
+        <a href="{{ url_for('notebook.mistakes_page') }}">Sổ tay lỗi sai</a>
         {% if user.role in ['admin', 'teacher'] %}
           <a href="{{ url_for('admin.admin_page') }}">Trang Quản trị</a>
         {% endif %}

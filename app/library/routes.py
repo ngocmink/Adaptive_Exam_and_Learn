@@ -22,6 +22,11 @@ from app.common.pagination import get_page_args, pagination_data
 from app.common.responses import error_response, success_response
 from app.extensions import db
 from app.models.schema import utcnow
+from app.notebook.constants import (
+    REMEDIATION_MARKER,
+    not_remediation_assessment_expr,
+)
+from app.notebook.review_service import apply_attempt_progress
 
 
 library_bp = Blueprint("library", __name__)
@@ -116,6 +121,8 @@ def _grade_and_finalize_attempt(attempt, assessment, answers_payload=None, now=N
     current_time = _ensure_utc(now or utcnow())
     start_utc = _ensure_utc(attempt.start_time)
     attempt.submit_time = current_time if current_time >= start_utc else start_utc
+    db.session.flush()
+    apply_attempt_progress(attempt.id, commit=False)
     db.session.commit()
     return attempt
 
@@ -131,7 +138,7 @@ def _finalize_expired_user_attempts(user_id):
     now = utcnow()
     for att in in_progress:
         assess = db.session.get(Assessment, att.assessment_id)
-        if assess is None:
+        if assess is None or assess.description == REMEDIATION_MARKER:
             continue
         deadline = _attempt_deadline(att, assess)
         if now >= deadline:
@@ -150,7 +157,7 @@ def finalize_all_expired_attempts():
     finalized = 0
     for att in in_progress:
         assess = db.session.get(Assessment, att.assessment_id)
-        if assess is None:
+        if assess is None or assess.description == REMEDIATION_MARKER:
             continue
         deadline = _attempt_deadline(att, assess)
         if now >= deadline:
@@ -400,6 +407,8 @@ def save_attempt_answers(attempt_id):
     assessment = db.session.get(Assessment, attempt.assessment_id)
     if assessment is None:
         return error_response("Không tìm thấy đề thi tương ứng.", status=404)
+    if assessment.description == REMEDIATION_MARKER:
+        return error_response("Phiên ôn tập sổ tay không dùng endpoint đề thi thường.", status=400)
 
     now = utcnow()
     deadline = _attempt_deadline(attempt, assessment)
@@ -507,6 +516,8 @@ def submit_attempt(attempt_id):
     assessment = db.session.get(Assessment, attempt.assessment_id)
     if assessment is None:
         return error_response("Không tìm thấy đề thi tương ứng.", status=404)
+    if assessment.description == REMEDIATION_MARKER:
+        return error_response("Phiên ôn tập sổ tay không dùng endpoint nộp đề thi thường.", status=400)
 
     body = request.get_json(silent=True) or {}
     auto_submitted = bool(body.get("auto_submitted")) if isinstance(body, dict) else False
@@ -585,6 +596,13 @@ def quiz_results():
     assessment = db.session.get(Assessment, attempt.assessment_id)
     if assessment is None:
         return error_response("Không tìm thấy đề thi tương ứng.", status=404)
+    if assessment.description == REMEDIATION_MARKER and attempt.user_id == g.current_user.id:
+        rem_sess = getattr(attempt, "remediation_session", None)
+        if rem_sess is not None:
+            return redirect(url_for("notebook.remediation_page", session_id=rem_sess.id))
+        return error_response("Phiên ôn tập sổ tay không dùng trang kết quả đề thi thường.", status=400)
+    if assessment.description == REMEDIATION_MARKER:
+        return error_response("Không tìm thấy kết quả làm bài.", status=404)
 
     if attempt.status == "in_progress":
         deadline = _attempt_deadline(attempt, assessment)
@@ -727,6 +745,13 @@ def attempt_recommendations(attempt_id):
     assessment = db.session.get(Assessment, attempt.assessment_id)
     if assessment is None:
         return error_response("Không tìm thấy đề thi tương ứng.", status=404)
+    if assessment.description == REMEDIATION_MARKER and attempt.user_id == g.current_user.id:
+        rem_sess = getattr(attempt, "remediation_session", None)
+        if rem_sess is not None:
+            return redirect(url_for("notebook.remediation_page", session_id=rem_sess.id))
+        return error_response("Phiên ôn tập sổ tay không dùng trang kết quả đề thi thường.", status=400)
+    if assessment.description == REMEDIATION_MARKER:
+        return error_response("Không tìm thấy kết quả làm bài.", status=404)
 
     if attempt.status == "in_progress":
         deadline = _attempt_deadline(attempt, assessment)
@@ -750,7 +775,11 @@ def latest_recommendations():
     stmt = (
         select(Attempt)
         .join(Assessment, Assessment.id == Attempt.assessment_id)
-        .where(Attempt.user_id == g.current_user.id, Attempt.status == "completed")
+        .where(
+            Attempt.user_id == g.current_user.id,
+            Attempt.status == "completed",
+            not_remediation_assessment_expr(Assessment),
+        )
     )
     subject_id = request.args.get("subject_id")
     if subject_id:
@@ -1083,6 +1112,8 @@ def answer_adaptive_question(attempt_id):
         )
         attempt.status = "completed"
         attempt.submit_time = now if now >= start_utc else start_utc
+        db.session.flush()
+        apply_attempt_progress(attempt.id, commit=False)
         db.session.commit()
         return success_response(
             {
@@ -1192,6 +1223,8 @@ def finish_adaptive_practice(attempt_id):
     attempt.score = round((correct_count / answered_count) * 100, 1)
     attempt.status = "completed"
     attempt.submit_time = now if now >= start_utc else start_utc
+    db.session.flush()
+    apply_attempt_progress(attempt.id, commit=False)
     db.session.commit()
 
     return success_response(
@@ -1220,7 +1253,10 @@ def my_attempts_summary():
     rows = db.session.execute(
         select(Attempt, Assessment)
         .join(Assessment, Assessment.id == Attempt.assessment_id)
-        .where(Attempt.user_id == g.current_user.id)
+        .where(
+            Attempt.user_id == g.current_user.id,
+            not_remediation_assessment_expr(Assessment),
+        )
     ).all()
 
     total_attempts = len(rows)
@@ -1261,7 +1297,10 @@ def list_my_attempts():
             select(Attempt)
             .join(Assessment, Assessment.id == Attempt.assessment_id)
             .join(Subject, Subject.id == Assessment.subject_id)
-            .where(Attempt.user_id == g.current_user.id)
+            .where(
+                Attempt.user_id == g.current_user.id,
+                not_remediation_assessment_expr(Assessment),
+            )
         )
 
         subject_id = request.args.get("subject_id")
@@ -1526,7 +1565,7 @@ def list_assessments():
             .where(
                 Assessment.is_active.is_(True),
                 Subject.is_active.is_(True),
-                or_(Assessment.description.is_(None), Assessment.description != ADAPTIVE_MARKER),
+                or_(Assessment.description.is_(None), Assessment.description.notin_((ADAPTIVE_MARKER, REMEDIATION_MARKER))),
             )
         )
 

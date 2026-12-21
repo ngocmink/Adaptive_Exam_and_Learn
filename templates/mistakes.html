@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <title>Sổ tay lỗi sai | VISE</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto+Slab:wght@600;700&family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='asset/notebook.css') }}">
+  <script>
+    window.MathJax = {
+      tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$']] },
+      svg: { fontCache: 'global' }
+    };
+  </script>
+  <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js" defer></script>
+</head>
+<body class="nb-page">
+  <header class="nb-header">
+    <div class="nb-header-inner">
+      <a class="nb-brand" href="{{ url_for('library.learner_page') }}">VISE · Sổ tay lỗi sai</a>
+      <nav class="nb-nav" aria-label="Điều hướng học tập">
+        <a href="{{ url_for('library.learner_page') }}">Kho học tập</a>
+        <a href="{{ url_for('library.practice_page') }}">Luyện thích ứng</a>
+        <a href="{{ url_for('notebook.mistakes_page') }}" aria-current="page">Sổ tay lỗi sai</a>
+        <a href="{{ url_for('library.history_page') }}">Lịch sử</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="nb-main">
+    <section class="nb-hero">
+      <div>
+        <h1>Sổ tay lỗi sai</h1>
+        <p class="nb-subtitle">Xem lại những câu bạn từng trả lời sai, ghi chú kiến thức cần nhớ và luyện tập lặp lại ngắt quãng để khắc phục triệt để điểm yếu.</p>
+      </div>
+      <div class="nb-hero-actions">
+        <button type="button" class="nb-btn nb-btn-primary" id="btn-review-today">Ôn tập hôm nay</button>
+        <button type="button" class="nb-btn" id="btn-retry-mistakes">Luyện lại câu sai</button>
+      </div>
+    </section>
+
+    <section class="nb-kpi-grid" aria-label="Chỉ số tổng quan sổ tay">
+      <div class="nb-kpi-card">
+        <div class="nb-kpi-label">Từng sai (câu duy nhất)</div>
+        <div class="nb-kpi-value" id="kpi-total">0</div>
+      </div>
+      <div class="nb-kpi-card is-danger">
+        <div class="nb-kpi-label">Cần khắc phục</div>
+        <div class="nb-kpi-value" id="kpi-needs">0</div>
+      </div>
+      <div class="nb-kpi-card is-success">
+        <div class="nb-kpi-label">Đã thành thạo</div>
+        <div class="nb-kpi-value" id="kpi-mastered">0</div>
+      </div>
+      <div class="nb-kpi-card is-warning">
+        <div class="nb-kpi-label">Đến hạn ôn</div>
+        <div class="nb-kpi-value" id="kpi-due">0</div>
+      </div>
+    </section>
+
+    <section class="nb-panel" aria-label="Tiến độ khắc phục lỗi sai">
+      <div class="nb-progress-head">
+        <strong>Tiến độ thành thạo</strong>
+        <span id="progress-label">0 / 0 câu (0%)</span>
+      </div>
+      <div class="nb-progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progress-track">
+        <div class="nb-progress-fill" id="progress-fill" style="width: 0%"></div>
+      </div>
+      <div class="nb-progress-meta">
+        <span>Tổng lượt trả lời sai: <strong id="kpi-wrong-attempts">0</strong> lượt</span>
+        <span>Mới sai: <strong id="kpi-new">0</strong> · Đang ôn: <strong id="kpi-reviewing">0</strong></span>
+      </div>
+    </section>
+
+    <section class="nb-panel" id="topic-panel" aria-labelledby="topic-heading" hidden>
+      <div class="nb-progress-head">
+        <h2 id="topic-heading" style="margin:0;font-size:16px;color:var(--nb-accent);">Phân bố lỗi theo Môn học / Bài học</h2>
+      </div>
+      <p class="nb-subtitle" id="multi-lesson-note" style="font-size:12.5px;margin-top:4px;"></p>
+      <div class="nb-chart-wrap">
+        <canvas id="topic-chart" aria-label="Biểu đồ lỗi theo bài học" role="img"></canvas>
+      </div>
+      <div style="overflow-x:auto;">
+        <table class="nb-topic-table" id="topic-table">
+          <thead>
+            <tr>
+              <th>Môn học / Bài học</th>
+              <th>Cần ôn</th>
+              <th>Đã thành thạo</th>
+              <th>Lượt sai</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="nb-panel" aria-label="Bộ lọc câu sai">
+      <div class="nb-filters">
+        <div class="nb-field">
+          <label for="f-search">Tìm kiếm câu hỏi / chủ đề</label>
+          <input type="search" id="f-search" class="nb-input" placeholder="Ví dụ: tang giao van...">
+        </div>
+        <div class="nb-field">
+          <label for="f-subject">Môn học</label>
+          <select id="f-subject" class="nb-select"><option value="">Tất cả môn</option></select>
+        </div>
+        <div class="nb-field">
+          <label for="f-lesson">Bài học</label>
+          <select id="f-lesson" class="nb-select"><option value="">Tất cả bài</option></select>
+        </div>
+        <div class="nb-field">
+          <label for="f-status">Trạng thái</label>
+          <select id="f-status" class="nb-select">
+            <option value="">Tất cả</option>
+            <option value="NEW">Mới sai</option>
+            <option value="REVIEWING">Đang ôn</option>
+            <option value="MASTERED">Đã thành thạo</option>
+          </select>
+        </div>
+        <div class="nb-field">
+          <label for="f-sort">Sắp xếp</label>
+          <select id="f-sort" class="nb-select">
+            <option value="recent">Sai gần nhất</option>
+            <option value="due_first">Đến hạn ưu tiên</option>
+            <option value="most_wrong">Sai nhiều nhất</option>
+            <option value="least_wrong">Sai ít nhất</option>
+            <option value="oldest">Sai lâu nhất</option>
+            <option value="difficulty_desc">Độ khó giảm dần</option>
+            <option value="difficulty_asc">Độ khó tăng dần</option>
+          </select>
+        </div>
+      </div>
+      <div class="nb-filter-row2">
+        <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center;">
+          <label class="nb-check-inline">
+            <input type="checkbox" id="f-due"> Chỉ hiện câu đến hạn ôn
+          </label>
+          <label class="nb-check-inline">
+            Độ khó:
+            <input type="number" id="f-difficulty" class="nb-input" min="1" max="10" step="0.5" placeholder="1-10" style="width:82px;padding:4px 8px;">
+          </label>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <span id="filter-count" style="font-size:13px;color:var(--nb-muted);"></span>
+          <button type="button" class="nb-btn nb-btn-sm" id="btn-clear-filters">Xóa bộ lọc</button>
+        </div>
+      </div>
+    </section>
+
+    <div class="nb-selection-bar" id="selection-bar" hidden>
+      <div>
+        Đã chọn <strong id="selected-count">0</strong> câu
+        <button type="button" class="nb-btn nb-btn-sm" id="btn-select-page" style="margin-left:8px;">Chọn trang này</button>
+        <button type="button" class="nb-btn nb-btn-sm" id="btn-clear-selection">Bỏ chọn tất cả</button>
+      </div>
+      <button type="button" class="nb-btn nb-btn-primary nb-btn-sm" id="btn-practice-selected">Luyện câu đã chọn</button>
+    </div>
+
+    <div id="global-alert" class="nb-alert nb-alert-error" hidden></div>
+
+    <section aria-label="Danh sách câu sai">
+      <div id="mistakes-list" class="nb-list" aria-live="polite"></div>
+      <nav id="mistakes-pagination" class="nb-pagination" aria-label="Phân trang danh sách câu sai"></nav>
+    </section>
+  </main>
+
+  <!-- Remediation Config Modal -->
+  <div class="nb-modal-backdrop" id="rem-modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="rem-modal-title">
+    <div class="nb-modal">
+      <div class="nb-modal-head">
+        <h2 id="rem-modal-title">Thiết lập phiên ôn tập</h2>
+        <button type="button" class="nb-btn nb-btn-sm" id="rem-modal-close" aria-label="Đóng cửa sổ">Đóng</button>
+      </div>
+      <div id="rem-modal-selected-note" class="nb-alert nb-alert-info" hidden></div>
+      <div class="nb-modal-grid">
+        <div class="nb-field">
+          <label for="m-mode">Chế độ luyện</label>
+          <select id="m-mode" class="nb-select">
+            <option value="adaptive_remediation">Ôn thích ứng (50% lỗi / 30% chủ đề yếu / 20% thử thách)</option>
+            <option value="mistakes_only">Chỉ luyện lại câu sai</option>
+          </select>
+        </div>
+        <div class="nb-field">
+          <label for="m-subject">Môn học</label>
+          <select id="m-subject" class="nb-select"></select>
+        </div>
+        <div class="nb-field">
+          <label for="m-lesson">Bài học (tùy chọn)</label>
+          <select id="m-lesson" class="nb-select"><option value="">Tất cả bài học</option></select>
+        </div>
+        <div class="nb-field">
+          <label for="m-criterion">Tiêu chí chọn câu sai</label>
+          <select id="m-criterion" class="nb-select">
+            <option value="due">Đến hạn ôn</option>
+            <option value="most_wrong">Sai nhiều nhất</option>
+            <option value="recent">Sai gần nhất</option>
+            <option value="random">Ngẫu nhiên</option>
+            <option value="selected">Đúng các câu đã chọn</option>
+          </select>
+        </div>
+        <div class="nb-field">
+          <label for="m-count">Số câu hỏi</label>
+          <select id="m-count" class="nb-select">
+            <option value="5">5 câu</option>
+            <option value="10" selected>10 câu</option>
+            <option value="20">20 câu</option>
+            <option value="custom">Tùy chỉnh…</option>
+          </select>
+        </div>
+        <div class="nb-field" id="m-custom-wrap" hidden>
+          <label for="m-count-custom">Nhập số câu (1–50)</label>
+          <input type="number" id="m-count-custom" class="nb-input" min="1" max="50" value="12">
+        </div>
+      </div>
+      <div style="margin-top:10px;">
+        <label class="nb-check-inline">
+          <input type="checkbox" id="m-include-mastered"> Bao gồm câu đã thành thạo (ôn duy trì)
+        </label>
+      </div>
+      <div class="nb-modal-preview" id="m-preview-box">Đang tính toán số câu khả dụng…</div>
+      <div class="nb-modal-actions">
+        <button type="button" class="nb-btn" id="m-btn-cancel">Hủy</button>
+        <button type="button" class="nb-btn nb-btn-primary" id="m-btn-start" disabled>Bắt đầu luyện tập</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="nb-toast" id="nb-toast" role="status" aria-live="polite" hidden></div>
+
+  <script>
+    window.notebookConfig = {
+      initialAttemptId: {{ initial_attempt_id|tojson }},
+      initialSubjectId: {{ initial_subject_id|tojson }}
+    };
+  </script>
+  <script src="{{ url_for('static', filename='js/mistakes.js') }}" defer></script>
+</body>
+</html>

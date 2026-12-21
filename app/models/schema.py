@@ -121,6 +121,10 @@ class Assessment(db.Model):
         CheckConstraint("type IN ('quiz','exam','practice')", name='type'),
         CheckConstraint('duration_minutes > 0', name='duration'),
         CheckConstraint('pass_score BETWEEN 0 AND 100', name='pass_score'),
+        Index(
+            'uq_assessments_remediation_subject', 'subject_id', unique=True,
+            postgresql_where=text("description = '__REMEDIATION_ENGINE__'"),
+        ),
     )
 
 class AssessmentQuestion(db.Model):
@@ -147,6 +151,7 @@ class Attempt(db.Model):
     start_time = db.Column(db.DateTime(timezone=True), nullable=False, default=utcnow, server_default=db.func.now())
     submit_time = db.Column(db.DateTime(timezone=True))
     status = db.Column(db.String(20), nullable=False, default='in_progress', server_default='in_progress')
+    progress_processed_at = db.Column(db.DateTime(timezone=True), nullable=True)
     __table_args__ = (
         CheckConstraint("status IN ('in_progress','completed','abandoned')", name='status'),
         CheckConstraint('total_questions >= 0 AND correct_answers >= 0 AND correct_answers <= total_questions', name='counts'),

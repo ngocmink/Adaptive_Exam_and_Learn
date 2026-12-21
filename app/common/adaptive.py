@@ -67,14 +67,23 @@ def is_usable_question(question):
 
 
 def estimate_user_level(user_id, subject_id, lesson_id=None, topic=None):
+    from app.notebook.constants import REMEDIATION_MARKER
+
     stmt = (
         select(AttemptAnswer, Question.difficulty)
         .join(Attempt, Attempt.id == AttemptAnswer.attempt_id)
+        .join(Assessment, Assessment.id == Attempt.assessment_id)
         .join(Question, Question.id == AttemptAnswer.question_id)
         .where(
             Attempt.user_id == user_id,
+            Attempt.status == "completed",
             Question.subject_id == subject_id,
+            AttemptAnswer.selected_option_id.is_not(None),
             AttemptAnswer.is_correct.is_not(None),
+            or_(
+                Assessment.description.is_(None),
+                Assessment.description != REMEDIATION_MARKER,
+            ),
         )
     )
     if lesson_id is not None:

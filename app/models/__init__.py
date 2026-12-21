@@ -6,3 +6,6 @@ __all__ = ['User','Subject','Material','Question','QuestionOption','Assessment',
 
 from app.models.hierarchy import Lesson, LessonMaterial, QuestionLesson
 __all__ += ['Lesson','LessonMaterial','QuestionLesson']
+
+from app.models.notebook import MistakeProgress, RemediationSession
+__all__ += ['MistakeProgress','RemediationSession']

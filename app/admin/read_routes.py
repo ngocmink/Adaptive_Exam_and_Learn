@@ -9,6 +9,10 @@ from app.common.adaptive import (
     get_assessment_links_batch,
     is_internal_assessment_rule_expr,
 )
+from app.notebook.constants import (
+    not_internal_assessment_expr,
+    not_remediation_assessment_expr,
+)
 from app.common.difficulty import parse_difficulty
 from app.common.pagination import boolean_arg, paginate, positive_int
 from app.common.read_access import staff_required
@@ -123,7 +127,7 @@ def overview():
     assessments_total = (
         db.session.scalar(
             select(func.count(Assessment.id)).where(
-                or_(Assessment.description.is_(None), Assessment.description != ADAPTIVE_MARKER)
+                not_internal_assessment_expr(Assessment)
             )
         )
         or 0
@@ -132,7 +136,7 @@ def overview():
         db.session.scalar(
             select(func.count(Assessment.id)).where(
                 Assessment.is_active.is_(True),
-                or_(Assessment.description.is_(None), Assessment.description != ADAPTIVE_MARKER),
+                not_internal_assessment_expr(Assessment),
             )
         )
         or 0
@@ -142,17 +146,43 @@ def overview():
         db.session.scalar(select(func.count(User.id)).where(User.role == "student")) or 0
     )
 
-    attempts_total = db.session.scalar(select(func.count(Attempt.id))) or 0
+    attempts_total = (
+        db.session.scalar(
+            select(func.count(Attempt.id))
+            .join(Assessment, Assessment.id == Attempt.assessment_id)
+            .where(not_remediation_assessment_expr(Assessment))
+        )
+        or 0
+    )
     completed_attempts = (
-        db.session.scalar(select(func.count(Attempt.id)).where(Attempt.status == "completed"))
+        db.session.scalar(
+            select(func.count(Attempt.id))
+            .join(Assessment, Assessment.id == Attempt.assessment_id)
+            .where(
+                Attempt.status == "completed",
+                not_remediation_assessment_expr(Assessment),
+            )
+        )
         or 0
     )
     in_progress_attempts = (
-        db.session.scalar(select(func.count(Attempt.id)).where(Attempt.status == "in_progress"))
+        db.session.scalar(
+            select(func.count(Attempt.id))
+            .join(Assessment, Assessment.id == Attempt.assessment_id)
+            .where(
+                Attempt.status == "in_progress",
+                not_remediation_assessment_expr(Assessment),
+            )
+        )
         or 0
     )
     avg_score_raw = db.session.scalar(
-        select(func.avg(Attempt.score)).where(Attempt.status == "completed")
+        select(func.avg(Attempt.score))
+        .join(Assessment, Assessment.id == Attempt.assessment_id)
+        .where(
+            Attempt.status == "completed",
+            not_remediation_assessment_expr(Assessment),
+        )
     )
     average_score = round(float(avg_score_raw), 1) if avg_score_raw is not None else 0.0
 
@@ -164,6 +194,7 @@ def overview():
                 Attempt.status == "completed",
                 Attempt.score.is_not(None),
                 Attempt.score >= Assessment.pass_score,
+                not_remediation_assessment_expr(Assessment),
             )
         )
         or 0
@@ -179,8 +210,11 @@ def overview():
     start_day = today_utc - timedelta(days=6)
     start_dt = datetime(start_day.year, start_day.month, start_day.day, tzinfo=timezone.utc)
     recent_rows = db.session.execute(
-        select(Attempt.start_time, Attempt.score, Attempt.status).where(
-            Attempt.start_time >= start_dt
+        select(Attempt.start_time, Attempt.score, Attempt.status)
+        .join(Assessment, Assessment.id == Attempt.assessment_id)
+        .where(
+            Attempt.start_time >= start_dt,
+            not_remediation_assessment_expr(Assessment),
         )
     ).all()
 
@@ -233,12 +267,17 @@ def overview():
         db.session.execute(select(Question.subject_id, func.count(Question.id)).group_by(Question.subject_id)).all()
     )
     assessment_counts = dict(
-        db.session.execute(select(Assessment.subject_id, func.count(Assessment.id)).group_by(Assessment.subject_id)).all()
+        db.session.execute(
+            select(Assessment.subject_id, func.count(Assessment.id))
+            .where(not_remediation_assessment_expr(Assessment))
+            .group_by(Assessment.subject_id)
+        ).all()
     )
     attempt_counts = dict(
         db.session.execute(
             select(Assessment.subject_id, func.count(Attempt.id))
             .join(Assessment, Assessment.id == Attempt.assessment_id)
+            .where(not_remediation_assessment_expr(Assessment))
             .group_by(Assessment.subject_id)
         ).all()
     )
@@ -261,6 +300,7 @@ def overview():
         .join(User, User.id == Attempt.user_id)
         .join(Assessment, Assessment.id == Attempt.assessment_id)
         .join(Subject, Subject.id == Assessment.subject_id)
+        .where(not_remediation_assessment_expr(Assessment))
         .order_by(Attempt.start_time.desc(), Attempt.id.desc())
         .limit(8)
     ).all()
@@ -561,7 +601,7 @@ def assessments():
             selectinload(Assessment.assessment_questions).load_only(AssessmentQuestion.id),
         )
         .where(
-            or_(Assessment.description.is_(None), Assessment.description != ADAPTIVE_MARKER)
+            not_internal_assessment_expr(Assessment)
         ),
         Assessment,
     )
@@ -674,6 +714,7 @@ def attempts():
         .join(User, User.id == Attempt.user_id)
         .join(Assessment, Assessment.id == Attempt.assessment_id)
         .join(Subject, Subject.id == Assessment.subject_id)
+        .where(not_remediation_assessment_expr(Assessment))
     )
     subject_id = positive_int("subject_id")
     if subject_id is not None:

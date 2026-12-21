@@ -15,6 +15,8 @@ MODEL_MODULES = {
     "Attempt": "app.models.assessment",
     "AttemptAnswer": "app.models.assessment",
     "LearningRule": "app.models.assessment",
+    "MistakeProgress": "app.models.notebook",
+    "RemediationSession": "app.models.notebook",
 }
 
 
