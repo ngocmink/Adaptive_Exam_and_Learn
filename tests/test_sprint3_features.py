@@ -91,8 +91,8 @@ def _create_question_with_options(
 def test_adaptive_practice_level_adjustment_no_repeat_and_exhaustion(client):
     """WBS 3.1 & 3.2: Adaptive practice selects by topic/level, adjusts level, avoids repeats, handles exhaustion, keeps /quiz intact."""
     with client.application.app_context():
-        assert len(db.metadata.tables) == 15
-        assert {"mistake_progress", "remediation_sessions"} <= set(db.metadata.tables.keys())
+        assert len(db.metadata.tables) == 16
+        assert {"mistake_progress", "remediation_sessions", "favorite_materials"} <= set(db.metadata.tables.keys())
         student1 = _create_user("adaptive_s1@example.com", "student", full_name="Adaptive One")
         student2 = _create_user("adaptive_s2@example.com", "student", full_name="Adaptive Two")
 

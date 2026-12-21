@@ -35,6 +35,7 @@ def test_ac_1_4_erd_models_and_relationships(app):
         "question_lessons",
         "mistake_progress",
         "remediation_sessions",
+        "favorite_materials",
     }
     assert set(db.metadata.tables.keys()) == expected_tables
 

@@ -74,6 +74,9 @@
           </div>
           <div class="learner-tabs" role="tablist" aria-label="Loại nội dung">
             <button class="learner-tab active" id="materials-tab" type="button" role="tab" aria-selected="true" data-kind="materials">Tài liệu</button>
+            {% if user.role == 'student' %}
+            <button class="learner-tab" id="favorites-tab" type="button" role="tab" aria-selected="false" data-kind="favorites">Yêu thích</button>
+            {% endif %}
             <button class="learner-tab" id="assessments-tab" type="button" role="tab" aria-selected="false" data-kind="assessments">Đề ôn tập</button>
             <button class="learner-tab" id="history-tab" type="button" role="tab" aria-selected="false" data-kind="history">Lịch sử làm bài</button>
             <a class="learner-tab" href="{{ url_for('library.practice_page') }}" style="text-decoration:none;display:inline-flex;align-items:center;">🎯 Luyện thích ứng</a>
@@ -144,6 +147,8 @@
       subjectsUrl: {{ url_for('subjects_read.subjects')|tojson }},
       lessonsUrl: {{ url_for('subjects_read.lessons')|tojson }},
       materialsUrl: {{ url_for('library.list_materials')|tojson }},
+      favoritesUrl: {{ url_for('library.list_favorite_materials')|tojson }},
+      canFavorite: {{ (user.role == 'student')|tojson }},
       assessmentsUrl: {{ url_for('library.list_assessments')|tojson }},
       readingUrl: {{ url_for('library.reading_page')|tojson }},
       quizUrl: {{ url_for('library.quiz_page')|tojson }},

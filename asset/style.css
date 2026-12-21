@@ -747,6 +747,52 @@ summary {
   background: #d4d5ff;
 }
 
+.learner-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.learner-favorite-btn {
+  min-height: 40px;
+  padding: 8px 16px;
+  border: 1px solid #d8d8e8;
+  border-radius: 999px;
+  background: #fff;
+  color: #38366c;
+  font: 600 15px "Work Sans", sans-serif;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.learner-favorite-btn:hover:not(:disabled) {
+  border-color: #4d4ca2;
+  color: #4d4ca2;
+}
+
+.learner-favorite-btn[aria-pressed="true"] {
+  border-color: #d6336c;
+  background: #fff0f6;
+  color: #c2255c;
+}
+
+.learner-favorite-btn:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.learner-favorite-error {
+  width: 100%;
+  margin: 0;
+  color: #b42318;
+  font: 14px/1.4 "Work Sans", sans-serif;
+}
+
+.learner-favorite-error:empty {
+  display: none;
+}
+
 .learner-pagination {
   display: flex;
   justify-content: center;

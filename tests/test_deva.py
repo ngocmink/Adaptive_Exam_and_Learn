@@ -214,8 +214,8 @@ def test_seed_cli_requires_passwords_and_repeats(app, monkeypatch):
     assert counts() == before
 
 def test_extensions_and_models(app):
-    assert len(db.metadata.tables) == 15
-    assert {'mistake_progress', 'remediation_sessions'} <= set(db.metadata.tables.keys())
+    assert len(db.metadata.tables) == 16
+    assert {'mistake_progress', 'remediation_sessions', 'favorite_materials'} <= set(db.metadata.tables.keys())
     extensions = set(db.session.scalars(text("SELECT extname FROM pg_extension")))
     assert {'unaccent','pg_trgm'} <= extensions
 

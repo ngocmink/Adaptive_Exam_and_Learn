@@ -16,9 +16,11 @@
   let currentPage = 1;
   let searchQuery = "";
   let searchDebounceTimer = null;
+  const canFavorite = config.canFavorite === true && Boolean(config.favoritesUrl);
+  const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || "";
 
-  async function getJson(url) {
-    const response = await fetch(url, { headers: { Accept: "application/json" } });
+  async function getJson(url, { method = "GET", headers = {} } = {}) {
+    const response = await fetch(url, { method, headers: { Accept: "application/json", ...headers } });
     let body;
     try {
       body = await response.json();
@@ -91,6 +93,46 @@
     return element;
   }
 
+  function setFavoriteState(button, isFavorite) {
+    button.setAttribute("aria-pressed", String(isFavorite));
+    button.textContent = isFavorite ? "♥ Đã yêu thích" : "♡ Yêu thích";
+  }
+
+  function createFavoriteButton(record, recordKind) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "learner-favorite-btn";
+    setFavoriteState(button, record.is_favorite === true);
+    button.addEventListener("click", () => toggleFavorite(record, button, recordKind));
+    return button;
+  }
+
+  async function toggleFavorite(record, button, recordKind) {
+    if (button.disabled) return;
+    const errorLine = button.closest(".learner-card")?.querySelector(".learner-favorite-error");
+    const wasFavorite = button.getAttribute("aria-pressed") === "true";
+    button.disabled = true;
+    if (errorLine) errorLine.textContent = "";
+    try {
+      const body = await getJson(`${config.favoritesUrl}/${encodeURIComponent(record.id)}`, {
+        method: wasFavorite ? "DELETE" : "POST",
+        headers: { "X-CSRF-Token": csrfToken },
+      });
+      const isFavorite = body.data?.is_favorite === true;
+      record.is_favorite = isFavorite;
+      if (recordKind === "favorites") {
+        // Un-favoriting here: reload from the server (falls back to the last page if this one is now empty).
+        if (kind === "favorites") await loadRecords(currentPage);
+        return;
+      }
+      setFavoriteState(button, isFavorite);
+    } catch (error) {
+      if (errorLine) errorLine.textContent = error.message || "Không thể cập nhật yêu thích lúc này.";
+    } finally {
+      button.disabled = false;
+    }
+  }
+
   function createCard(record, recordKind) {
     const card = document.createElement("article");
     card.className = "learner-card";
@@ -144,6 +186,7 @@
       return card;
     }
 
+    const isMaterial = recordKind === "materials" || recordKind === "favorites";
     appendText(card, "h2", record.title || "Nội dung chưa có tiêu đề", "learner-card-title");
 
     const metadata = document.createElement("p");
@@ -151,7 +194,7 @@
     const facts = [];
     if (record.lesson_code) facts.push(record.lesson_code);
     if (record.subject_name) facts.push(record.subject_name);
-    if (recordKind === "materials") {
+    if (isMaterial) {
       if (record.difficulty !== null && record.difficulty !== undefined) {
         facts.push("Độ khó " + record.difficulty + "/10");
       }
@@ -211,14 +254,22 @@
       card.append(relRow);
     }
 
-    if (recordKind === "materials") {
+    if (isMaterial) {
       const link = document.createElement("a");
       const readerUrl = new URL(config.readingUrl, window.location.origin);
       readerUrl.searchParams.set("id", String(record.id));
       link.href = readerUrl.pathname + readerUrl.search;
       link.className = "learner-card-link";
       link.textContent = "Mở tài liệu";
-      card.append(link);
+      if (canFavorite) {
+        const actions = document.createElement("div");
+        actions.className = "learner-card-actions";
+        actions.append(link, createFavoriteButton(record, recordKind));
+        card.append(actions);
+        appendText(card, "p", "", "learner-favorite-error").setAttribute("role", "alert");
+      } else {
+        card.append(link);
+      }
     } else {
       const link = document.createElement("a");
       const quizUrl = new URL(config.quizUrl, window.location.origin);
@@ -359,6 +410,8 @@
     const endpoint =
       requestedKind === "materials"
         ? config.materialsUrl
+        : requestedKind === "favorites"
+        ? config.favoritesUrl
         : requestedKind === "assessments"
         ? config.assessmentsUrl
         : config.attemptsUrl;
@@ -377,6 +430,12 @@
     try {
       const { records, pagination } = await fetchPage(endpoint, filters, currentPage, PAGE_SIZE);
       if (requestId !== recordsRequestId) return;
+      const lastPage = Math.max(1, Number(pagination.total_pages) || 1);
+      if (requestedKind === "favorites" && currentPage > lastPage) {
+        // The page emptied after un-favoriting: go back to the last page that still has data.
+        loadRecords(lastPage);
+        return;
+      }
       if (!records.length) {
         if (requestedKind === "history") {
           message.textContent = "";
@@ -401,6 +460,10 @@
           cards.append(emptyCard);
         } else if (requestedSearch) {
           message.textContent = `Không tìm thấy nội dung phù hợp với "${requestedSearch}".`;
+        } else if (requestedKind === "favorites") {
+          message.textContent = requestedFilter
+            ? "Chủ đề này chưa có tài liệu yêu thích."
+            : "Bạn chưa có tài liệu yêu thích nào. Hãy nhấn \"♡ Yêu thích\" ở tab Tài liệu để lưu lại.";
         } else {
           message.textContent = requestedKind === "materials"
             ? "Chủ đề này chưa có tài liệu phù hợp."
@@ -446,7 +509,10 @@
   tabs.forEach((tab) => {
     tab.addEventListener("click", () => {
       const rawKind = tab.dataset.kind;
-      kind = rawKind === "assessments" ? "assessments" : rawKind === "history" ? "history" : "materials";
+      kind = rawKind === "assessments" ? "assessments"
+        : rawKind === "history" ? "history"
+        : rawKind === "favorites" && canFavorite ? "favorites"
+        : "materials";
       tabs.forEach((item) => {
         const active = item === tab;
         item.classList.toggle("active", active);
