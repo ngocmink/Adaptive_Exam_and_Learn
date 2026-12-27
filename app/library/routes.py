@@ -45,10 +45,34 @@ def _assessment_active_questions(assessment):
 def _attempt_deadline(attempt, assessment):
     return _ensure_utc(attempt.start_time) + timedelta(minutes=assessment.duration_minutes)
 
+def _finalize_adaptive_attempt(attempt, now=None):
+    AttemptAnswer = get_model("AttemptAnswer")
+    # Bỏ câu đã phát ra nhưng chưa trả lời, giống finish_adaptive_practice
+    db.session.execute(
+        delete(AttemptAnswer).where(
+            AttemptAnswer.attempt_id == attempt.id, AttemptAnswer.is_correct.is_(None)
+        )
+    )
+    graded = db.session.scalars(
+        select(AttemptAnswer).where(AttemptAnswer.attempt_id == attempt.id)
+    ).all()
+
+    attempt.total_questions = len(graded)
+    attempt.correct_answers = sum(1 for a in graded if a.is_correct)
+    if graded:
+        attempt.score = round(attempt.correct_answers / len(graded) * 100, 1)
+        attempt.status = "completed"
+    else:
+        attempt.status = "abandoned"
+    attempt.submit_time = max(_ensure_utc(now or utcnow()), _ensure_utc(attempt.start_time))
+    db.session.commit()
+    return attempt
 
 def _grade_and_finalize_attempt(attempt, assessment, answers_payload=None, now=None):
     if attempt.status == "completed":
         return attempt
+    if assessment.description == ADAPTIVE_MARKER:
+        return _finalize_adaptive_attempt(attempt, now)
 
     AttemptAnswer = get_model("AttemptAnswer")
     aqs = _assessment_active_questions(assessment)
@@ -592,6 +616,9 @@ def quiz_results():
             _grade_and_finalize_attempt(attempt, assessment, now=deadline)
         elif attempt.user_id == g.current_user.id:
             return redirect(url_for("library.quiz_page", id=attempt.assessment_id))
+
+    if attempt.status == "abandoned" and not is_staff:
+        return error_response("Lượt làm bài này đã bị hủy, không có kết quả.", status=404)
 
     answers = db.session.scalars(
         select(AttemptAnswer)

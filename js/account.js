@@ -132,7 +132,7 @@
         resLink.href = record.results_url;
         resLink.className = "learner-card-link";
         resLink.textContent = "Xem chi tiết";
-        actionWrap.append(resLink);
+        if (record.status !== "abandoned") actionWrap.append(resLink);
 
         const retakeLink = document.createElement("a");
         retakeLink.href = record.quiz_url + "&retake=1";
