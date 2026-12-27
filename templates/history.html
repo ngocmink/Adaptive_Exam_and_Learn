@@ -342,7 +342,7 @@
               viewBtn.className = "btn btn-outline";
               viewBtn.href = item.results_url;
               viewBtn.textContent = "Xem lại bài làm";
-              right.append(viewBtn);
+              if (item.status !== "abandoned") right.append(viewBtn);
 
               const retakeBtn = document.createElement("a");
               retakeBtn.className = "btn btn-primary";
